@@ -1,6 +1,6 @@
 # Go-live reset and historical-data policy
 
-Agreed November 10, 2026. The November 13 retained-staff refresh and owner acceptance are complete; the club is ready for launch. A public launch announcement/date has not been recorded in this checklist. A deployed Firebase site does not by itself mean the club has gone live.
+Agreed November 10, 2026. The November 13 retained-staff refresh and owner acceptance are complete. On November 30, the owner designated **1.7.0 as the first official release**, with first club use in practice planned for that week (regular Wednesday: December 2). The November 18/25/26 attendance reconciliation is complete. This release preserves the existing database and does not repeat the historical replacement or authorize any reset. Planned first-week use is distinct from completed live acceptance; no invitation or social announcement is sent by this policy.
 
 ## Rule
 

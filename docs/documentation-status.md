@@ -1,8 +1,8 @@
 # Documentation status and roadmap
 
-Updated November 15, 2026 for deployed app 1.6.4. The November 13 launch counts below are a dated baseline, not a fresh production inventory. Release 1.6.3 added the deployed `assistedCheckIn` function and self-service/table screens; 1.6.4 separated staff action groups. Both 1.6.4 CI jobs passed and both live hosts matched its built assets. This document changes no live settings, sends no notifications, schedules no backups and authorizes no reset. See [go-live-readiness-review.md](go-live-readiness-review.md) for the dated operational result.
+Updated November 30, 2026 for **Run Club 1.7.0, the first official release**. The owner plans first use in practice during the week of November 30 (regular Wednesday: December 2). Release 1.6.8 deployed manual social sharing and separate total/milestone counters, and the November 18/25/26 attendance update is reconciled. Version 1.7.0 promotes that behavior and updates release documentation; no new data migration is needed. This document sends no notifications, schedules no backups and authorizes no reset. See [official release notes](releases/1.7.0.md).
 
-## Known current state
+## Historical readiness baseline — November 13, 2026
 
 | Area | Current evidence |
 | --- | --- |
@@ -98,3 +98,8 @@ Ko-fi is an outstanding account/link setup task; no funding account, payment lin
 ## In-app help release — November 15, 2026
 
 Release 1.6.5 publishes the revised in-app Setup Guide and its link to the live GitHub Pages help. The Running Club Toolkit website and documentation have already passed their publication checks. See [release scope](releases/1.6.5.md); the deployment receipt records live verification.
+
+
+## First official release — November 30, 2026
+
+The owner selected version 1.7.0 for the first official software release, ahead of first use in practice this week. The completed November attendance update and all existing records remain intact. The create-run form supports milestone eligibility, and manual social sharing is available while direct Meta publishing remains inactive. CI and deployment receipts are separate from this announcement; the first club night is not marked as completed.

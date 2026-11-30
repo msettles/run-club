@@ -4,7 +4,7 @@ Run Club is The Running Club Toolkit. It brings schedules, attendance, routes an
 
 <div class="hero-actions"><a class="button" href="features.md">Explore the features <span aria-hidden="true">↗</span></a><a class="button secondary" href="../../docs/help/runner-guide.md">Read the runner guide</a></div>
 
-<div class="project-note"><strong>Working today. Growing gradually.</strong> Woodland Woodchuckers is the first live club. A reusable running-club setup and a separate fictional demo are next steps, not features available today.</div>
+<div class="project-note"><strong>Run Club 1.7 — First official release.</strong> Woodland Woodchuckers’ first use in practice is planned for the week of November 30, 2026. A reusable running-club setup and a separate fictional demo are next steps, not features available today.</div>
 
 ## From the first RSVP to the next milestone
 

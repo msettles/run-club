@@ -2,7 +2,7 @@
 
 Public project website: [Run Club](https://msettles.github.io/run-club/). The website publishes selected guides from this directory; the full technical record stays here.
 
-Current app release: **1.6.8**, November 30, 2026; see [release notes](releases/1.6.8.md). These guides describe the Woodland Woodchuckers app. Scheduled run cards are the source for each event's time, venue and routes.
+First official app release: **1.7.0**, November 30, 2026; see [release notes](releases/1.7.0.md). These guides describe the Woodland Woodchuckers app. Scheduled run cards are the source for each event's time, venue and routes.
 
 ## Using the app
 
@@ -32,6 +32,6 @@ Current app release: **1.6.8**, November 30, 2026; see [release notes](releases/
 - [New club setup](new-club-setup.md): adapting a separate copy for another club.
 - [Documentation status](documentation-status.md) and [product roadmap](../todos.md): shipped features, pending activation and proposals.
 - [Browser/device testing](browser-device-testing.md): automated coverage and device acceptance.
-- Release notes: [1.6.5](releases/1.6.5.md), [1.6.4](releases/1.6.4.md), [1.6.3](releases/1.6.3.md), [1.6.2](releases/1.6.2.md), [1.6.1](releases/1.6.1.md), [1.6.0](releases/1.6.0.md).
+- Release notes: [1.7.0](releases/1.7.0.md), [1.6.8](releases/1.6.8.md), [1.6.7](releases/1.6.7.md), [1.6.6](releases/1.6.6.md), [1.6.5](releases/1.6.5.md), [1.6.4](releases/1.6.4.md), [1.6.3](releases/1.6.3.md), [1.6.2](releases/1.6.2.md), [1.6.1](releases/1.6.1.md), [1.6.0](releases/1.6.0.md).
 
 Dated audits and release notes preserve what was checked at that time. Use the current guides and status page for today's behavior; older test counts and pre-deployment notes are historical evidence.

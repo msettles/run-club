@@ -28,4 +28,4 @@ Contributions will be described as supporting software development, documentatio
 
 ## Other feature work
 
-Instagram/Facebook route-photo posting is awaiting account access and server activation. In-app push sending, automatic reminders and other proposed enhancements remain separate from the generalization work. See the [full product roadmap](../../todos.md) for details.
+Manual Instagram/Facebook sharing is available. Direct route-photo publishing is awaiting account access and server activation. In-app push sending, automatic reminders and other proposed enhancements remain separate from the generalization work. See the [full product roadmap](../../todos.md) for details.

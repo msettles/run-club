@@ -14,9 +14,9 @@ This repository currently builds the Woodland Woodchuckers app: the installed ap
 
 Starting another club? See [`docs/new-club-setup.md`](docs/new-club-setup.md) (fork, edit, deploy) and [`docs/club-extraction-plan.md`](docs/club-extraction-plan.md) (the plan to gather every club-specific setting into one place).
 
-**Live:** [Woodland Woodchuckers](https://woodland-woodchuckers.web.app) · **Release:** 1.6.8 · **Stack:** React 18 · TypeScript · Vite 6 · Tailwind 3 · Firebase 13 (Auth, Firestore, Hosting, Cloud Messaging; Cloud Functions for the calendar feed and assisted check-in) · Leaflet / OpenStreetMap
+**Live:** [Woodland Woodchuckers](https://woodland-woodchuckers.web.app) · **Release:** 1.7.0 · **Stack:** React 18 · TypeScript · Vite 6 · Tailwind 3 · Firebase 13 (Auth, Firestore, Hosting, Cloud Messaging; Cloud Functions for the calendar feed and assisted check-in) · Leaflet / OpenStreetMap
 
-Release **1.6.8** combines manual social sharing and separate total/milestone run counts ([release notes](docs/releases/1.6.8.md)).
+**First official release: Run Club 1.7.0**, ahead of Woodland Woodchuckers’ first use in practice during the week of November 30, 2026 ([release notes](docs/releases/1.7.0.md)). Includes manual social sharing and separate total/milestone run counts.
 
 ![CI](https://github.com/msettles/run-club/actions/workflows/ci.yml/badge.svg)
 
@@ -188,7 +188,7 @@ These tests use synthetic local data with Firebase disabled and external request
 
 ### Go-live data policy
 
-Launch preparation and owner acceptance completed November 13, 2026. The approved refresh is complete: 300 historical runs plus the next real run, 1,199 historical names, 6,231 dated check-ins, 2,371 undated credits, 54 routes, five retained staff accounts and eight claims. The designated acceptance-test run and attendance are gone; maintenance and the import lock are off. See the [readiness review](docs/go-live-readiness-review.md) for dated evidence and [documentation status](docs/documentation-status.md) for completed decisions and the remaining feature roadmap. Readiness is not a record of a public launch announcement.
+The owner designated **1.7.0** as the first official release on November 30, 2026, with first club use in practice planned for that week. Launch preparation and owner acceptance completed November 13, and the November 18, 25 and 26 attendance update is reconciled. Preserve the existing accounts, claims, routes, attendance and rewards. The [readiness review](docs/go-live-readiness-review.md) records the dated migration baseline; [documentation status](docs/documentation-status.md) records subsequent release decisions. First-week use is planned, not yet recorded as completed.
 
 The [go-live reset policy](docs/go-live-policy.md) records the completed retained-staff scope and rules for any separately requested reset. Do not repeat the reset merely because another release is deployed.
 
