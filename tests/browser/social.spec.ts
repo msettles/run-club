@@ -50,8 +50,9 @@ test('missing connection leaves run saved and does not allow publication', async
   await page.getByRole('button', { name: 'Prepare social post' }).focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Post run to social media' });
-  await expect(dialog.getByRole('alert')).toContainText('Your run is saved');
-  await expect(dialog.getByRole('button', { name: 'Publish to selected accounts' })).toBeDisabled();
+  await expect(dialog.getByRole('status').filter({ hasText: 'Your run is saved' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /^Publish to/ })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Download photos', exact: true })).toBeEnabled();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Prepare social post' })).toBeFocused();
@@ -71,7 +72,7 @@ test.describe('social post after run creation', () => {
     await expect(preview).toBeVisible();
     await expect(form).toHaveCount(0);
     await expect(preview.getByLabel('Post caption')).toHaveValue(/Social Preview Test Run/);
-    await expect(preview.getByRole('alert').filter({ hasText: 'Your run is saved' })).toBeVisible();
+    await expect(preview.getByRole('status').filter({ hasText: 'Your run is saved' })).toBeVisible();
     await preview.getByRole('button', { name: 'Close social post preview' }).click();
     await expect(page.getByRole('heading', { name: 'Social Preview Test Run', exact: true })).toHaveCount(1);
     await page.reload();
@@ -97,4 +98,63 @@ test('a map loading failure prevents publication instead of dropping route photo
   await expect(preview.getByRole('img')).toHaveCount(2);
   await expect(preview.getByRole('button', { name: 'Publish to Facebook & Instagram', exact: true })).toBeEnabled();
   expect(sends).toBe(0);
+});
+
+
+test('manual fallback copies edited caption and downloads ordered JPEG photos', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text: string) => { (window as unknown as { copiedCaption: string }).copiedCaption = text; } } });
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => false });
+  });
+  await page.route('**/__test__/social', (route) => route.fulfill({ json: { accounts: {}, results: {} } }));
+  await page.goto('/tests/browser/fixtures/social.html');
+  await page.getByRole('button', { name: 'Prepare social post' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('img')).toHaveCount(2);
+  await dialog.getByLabel('Post caption').fill('Manual club caption');
+  await dialog.getByRole('button', { name: 'Copy caption', exact: true }).click();
+  expect(await page.evaluate(() => (window as unknown as { copiedCaption: string }).copiedCaption)).toBe('Manual club caption');
+  await expect(dialog.getByRole('button', { name: 'Share photos', exact: true })).toBeDisabled();
+  for (const [index, filename] of ['01-Patio-Loop.jpg', '02-Downtown-Run.jpg'].entries()) {
+    const download = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: `Download photo ${index + 1}`, exact: true }).click();
+    expect((await download).suggestedFilename()).toBe(filename);
+  }
+  await expect(dialog.getByRole('link', { name: 'Open Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/');
+  await expect(dialog.getByRole('link', { name: 'Open Facebook' })).toHaveAttribute('href', 'https://www.facebook.com/');
+});
+
+test('file sharing hands all photos and caption to the device; failures leave fallback usable', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async (data: ShareData) => {
+      (window as unknown as { sharedPost: unknown }).sharedPost = { text: data.text, files: data.files?.map((file) => ({ name: file.name, type: file.type, size: file.size })) };
+      throw new Error('Synthetic unavailable share target');
+    } });
+  });
+  await page.route('**/__test__/social', (route) => route.fulfill({ status: 503 }));
+  await page.goto('/tests/browser/fixtures/social.html');
+  await page.getByRole('button', { name: 'Prepare social post' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('img')).toHaveCount(2);
+  await dialog.getByLabel('Post caption').fill('Shared club caption');
+  await dialog.getByRole('button', { name: 'Share photos', exact: true }).click();
+  expect(await page.evaluate(() => (window as unknown as { sharedPost: unknown }).sharedPost)).toMatchObject({ text: 'Shared club caption', files: [{ name: '01-Patio-Loop.jpg', type: 'image/jpeg' }, { name: '02-Downtown-Run.jpg', type: 'image/jpeg' }] });
+  await expect(dialog.getByRole('status').filter({ hasText: 'Photo sharing could not open' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Download photos', exact: true })).toBeEnabled();
+});
+
+
+test('refresh enables direct publishing after account setup and retains manual sharing', async ({ page }) => {
+  let configured = false;
+  await page.route('**/__test__/social', (route) => route.fulfill({ json: { accounts: configured ? accounts : {}, results: {} } }));
+  await page.goto('/tests/browser/fixtures/social.html');
+  await page.getByRole('button', { name: 'Prepare social post' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('status').filter({ hasText: 'not connected yet' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /^Publish to/ })).toHaveCount(0);
+  configured = true;
+  await dialog.getByRole('button', { name: 'Refresh status' }).click();
+  await expect(dialog.getByRole('button', { name: 'Publish to Facebook & Instagram', exact: true })).toBeEnabled();
+  await expect(dialog.getByRole('region', { name: 'Manual social sharing' })).toBeVisible();
 });

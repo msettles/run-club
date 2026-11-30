@@ -1,6 +1,6 @@
 # Run posts to Instagram and Facebook
 
-Owner priority: November 14, 2026. Preview UI deployed in 1.6.3; Meta server exports remain inactive. Account configuration, secret setup, selective server deployment and live platform acceptance are still required. No real social post has been sent by this change. This is separate from [link-preview metadata](social-sharing-enhancement.md).
+Owner priority: November 14, 2026. Preview UI deployed in 1.6.3; Meta server exports remain inactive. Account configuration, secret setup, selective server deployment and live platform acceptance are still required for direct publishing. Manual sharing is available without Meta developer setup. No real social post has been sent by this change. This is separate from [link-preview metadata](social-sharing-enhancement.md).
 
 ## Workflow
 
@@ -9,6 +9,14 @@ Organizers/admins can check **Prepare an Instagram / Facebook post after saving*
 The preview creates one square 1080 × 1080 JPEG map for each distinct route attached to the run, plus an editable caption with public run details and the permanent run link. Each photo shows its saved route geometry over a street map, start/finish markers, route name, measured mileage and the run's title/date/time/venue. **Two routes produce two photos in one post**: an Instagram carousel and a Facebook multi-photo post. No extra cover image is added. Saved route order is preserved and repeated references to the same route produce one photo. This version supports up to ten route photos; it refuses larger sets rather than silently omitting routes. Select Facebook, Instagram or both. The final **Publish to …** button sends the reviewed route photos together immediately to the configured club accounts. Previewing, saving a run or editing the caption does not publish. Instagram displays the URL in the caption as text; this implementation does not promise a clickable caption link.
 
 Each destination has its own persisted result. A failed destination can be explicitly retried without re-posting a successful destination. Reopening the preview/refreshing status reads those results. A network timeout or crash after publication may leave a `publishing`/`uncertain` result: automatic retry is blocked because the platform might already have published. An admin must inspect the actual account and reconcile the private result before another attempt. An existing successful run post is not automatically edited, deleted or re-posted when the run changes or is deleted.
+
+## Manual sharing fallback — November 30, 2026
+
+The preview defaults to manual sharing while no direct publishing accounts are available, including when the service cannot be reached. Photo generation and manual actions do not wait for the connection check. Organizers can edit/copy the caption, download all ordered JPEG photos or individual photos, and open Instagram or Facebook to sign in and finish a single multi-photo post themselves. Browsers may require permission for multiple downloads; individual downloads remain available.
+
+**Share photos** uses the device Web Share API only when it reports support for the complete file set. The photos and edited caption are handed to the selected app; some apps omit caption text or do not appear as share targets. Copy/download remains available. Canceling the share sheet does not publish or show an error. A successful handoff is not confirmation of publication.
+
+When the authenticated status endpoint reports configured accounts, direct publishing appears automatically with the existing explicit publish action and per-destination results. Manual options remain available for fallback. Manual posts are not recorded as published in the app; check the actual club feed before posting again, especially after a direct publishing timeout or uncertain result. No automatic resend or account login collection is introduced.
 
 ## Selected club accounts
 

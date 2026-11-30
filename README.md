@@ -16,6 +16,8 @@ Starting another club? See [`docs/new-club-setup.md`](docs/new-club-setup.md) (f
 
 **Live:** [Woodland Woodchuckers](https://woodland-woodchuckers.web.app) · **Release:** 1.6.5 · **Stack:** React 18 · TypeScript · Vite 6 · Tailwind 3 · Firebase 13 (Auth, Firestore, Hosting, Cloud Messaging; Cloud Functions for the calendar feed and assisted check-in) · Leaflet / OpenStreetMap
 
+Pending release: **1.6.7** — manual social sharing ([release notes](docs/releases/1.6.7.md)); not deployed.
+
 ![CI](https://github.com/msettles/run-club/actions/workflows/ci.yml/badge.svg)
 
 ---
@@ -159,7 +161,7 @@ Deployed in 1.6.3: staff **Run Night / Table Mode** (live counts, gear and assis
 
 ## Social run posts
 
-The deployed UI previews one branded route-map photo per attached route and an editable caption after saving a run. Once activated, a separate explicit action will publish the photos together as one Facebook multi-photo post / Instagram carousel. Two routes produce two photos. The Meta server exports are inactive. Club account setup, secret configuration, selective service deployment and live acceptance remain required; no real posts have been sent by this change. See [social publishing setup and status](docs/social-publishing.md).
+The deployed UI previews one branded route-map photo per attached route and an editable caption after saving a run. Once activated, a separate explicit action will publish the photos together as one Facebook multi-photo post / Instagram carousel. Two routes produce two photos. Manual sharing offers Share photos on supported devices, caption copying, ordered photo downloads, and links to open Instagram/Facebook. These options are the default until the service reports configured Meta accounts; they remain available afterward. The Meta server exports are inactive. Club account setup, secret configuration, selective service deployment and live acceptance remain required; no real posts have been sent by this change. See [social publishing setup and status](docs/social-publishing.md).
 
 ## More
 
