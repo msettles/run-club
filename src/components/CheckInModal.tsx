@@ -500,9 +500,9 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({
   };
 
   // Milestone helpers
-  const activeUserRuns = successResult?.user?.totalRuns ?? currentUser.totalRuns;
+  const activeUserRuns = (successResult?.user?.milestoneRuns ?? successResult?.user?.totalRuns) ?? currentUser.milestoneRuns ?? currentUser.totalRuns;
   const { nextMilestone, runsRemaining, progressPercent: progressPct } = milestoneProgress(activeUserRuns, milestones);
-  const justUnlockedMilestone = milestones.find((m) => milestoneMeasure(m) === 'runs' && milestoneTarget(m) === activeUserRuns) || null;
+  const justUnlockedMilestone = milestones.find((m) => milestoneMeasure(m) === 'runs' && (successResult?.milestoneAlerts || []).some(a => a.milestoneMiles === undefined && a.milestoneRuns === milestoneTarget(m))) || null;
   // Mileage milestones this check-in just crossed (they come back with the saved check-in).
   const milesUnlocked = (successResult?.milestoneAlerts || []).filter((a) => a.milestoneMiles !== undefined);
 
@@ -817,7 +817,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({
                       Milestone Progress
                     </span>
                     <span className="text-amber-700 font-bold">
-                      {activeUserRuns} / {nextMilestone ? milestoneTarget(nextMilestone) : 200} Runs
+                      {activeUserRuns} / {nextMilestone ? milestoneTarget(nextMilestone) : 200} Milestone runs
                     </span>
                   </div>
                   <div className="w-full bg-stone-200 rounded-full h-3 overflow-hidden">

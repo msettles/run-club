@@ -158,3 +158,23 @@ test('refresh enables direct publishing after account setup and retains manual s
   await expect(dialog.getByRole('button', { name: 'Publish to Facebook & Instagram', exact: true })).toBeEnabled();
   await expect(dialog.getByRole('region', { name: 'Manual social sharing' })).toBeVisible();
 });
+
+test.describe('milestone eligibility when scheduling', () => {
+  test.use({ staff: true });
+  test('new runs default to milestone eligible and an organizer can schedule a total-only fun run', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Create run', exact: true }).click();
+    const form = page.getByRole('dialog', { name: 'Schedule a run', exact: true });
+    const eligible = form.getByRole('checkbox', { name: 'Count toward milestone accumulation', exact: true });
+    await expect(eligible).toBeChecked();
+    await eligible.uncheck();
+    await form.screenshot({ path: test.info().outputPath('run-milestone-checkbox.png') });
+    await form.getByPlaceholder('e.g. Wednesday Turkey Warmup').fill('Thanksgiving Fun Test');
+    await form.getByPlaceholder('Announced at the run, e.g. TURKEY').fill('FUNTEST');
+    await form.getByRole('button', { name: 'Publish Run', exact: true }).click();
+    await expect(form).toHaveCount(0);
+    await expect(page.getByText('Counts toward total runs only; excluded from run-count milestones.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Counts toward total runs only; excluded from run-count milestones.')).toBeVisible();
+  });
+});

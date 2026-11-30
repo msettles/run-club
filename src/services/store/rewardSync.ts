@@ -16,7 +16,7 @@ const sorted = (record: Record<string, number> | undefined) => Object.entries(re
 /** Everything a reward refresh depends on, plus what it last produced. */
 export function rewardSyncFingerprint(user: UserProfile, badges: Badge[]): Promise<string> {
   return sha256Hex(JSON.stringify([
-    user.email.toLowerCase(), user.attendancePolicyVersion || 0, user.rewardEpoch || 0, user.totalRuns, user.loggedRuns, user.runCount, user.walkCount, user.petRunCount || 0,
+    user.email.toLowerCase(), user.attendancePolicyVersion || 0, user.rewardEpoch || 0, user.totalRuns, user.milestoneRuns ?? user.totalRuns, user.nonMilestoneRunKeys || [], user.loggedRuns, user.runCount, user.walkCount, user.petRunCount || 0,
     sorted(user.distanceCounts), user.lastCheckInUpdatedAt || '', user.linkedLegacyIds || [],
     sorted(user.badgeCounts), [...(user.unlockedBadgeIds || [])].sort(),
     user.currentStreakWeeks || 0, user.longestStreakWeeks || 0, user.streakProofWeek || 0, user.longestStreakProofWeek || 0,

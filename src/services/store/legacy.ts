@@ -6,7 +6,7 @@ import {
   MilestoneAlert,
 } from '../../types';
 import { claimGearAlerts, claimGearMilestones, type ClaimedHistory } from '../../utils/claimGear';
-import { attendanceKeyResolver, historicalRunKeys, legacyAttendanceCredit } from '../../utils/attendanceIdentity';
+import { excludedAttendanceKeys, withMilestoneTotals, attendanceKeyResolver, historicalRunKeys, legacyAttendanceCredit } from '../../utils/attendanceIdentity';
 import { rebuildAttendanceCredit } from './attendanceCredit';
 import {
   buildLegacyImport,
@@ -104,9 +104,10 @@ export function createLegacyOps(ctx: StoreState) {
         return !e.r && key.startsWith('run:') ? { ...e, r: key.slice(4) } : e;
       });
       const attendanceKeys = historicalRunKeys(events);
+      const nonMilestoneRunKeys = excludedAttendanceKeys(events);
       if (saved.data().attendanceReady !== true || saved.data().attendanceKeys) tx.update(ref, { attendanceReady: true, ...(saved.data().attendanceKeys ? { attendanceKeys: deleteField() } : {}) });
-      if (!history.exists() || stableJson(events) !== stableJson(history.data().events) || stableJson(attendanceKeys) !== stableJson(history.data().attendanceKeys)) {
-        tx.set(doc(firestore, 'legacy_history', profile.id), { ...(history.data() || {}), events, attendanceKeys });
+      if (!history.exists() || stableJson(events) !== stableJson(history.data().events) || stableJson(attendanceKeys) !== stableJson(history.data().attendanceKeys) || stableJson(nonMilestoneRunKeys) !== stableJson(history.data()?.nonMilestoneRunKeys || [])) {
+        tx.set(doc(firestore, 'legacy_history', profile.id), { ...(history.data() || {}), events, attendanceKeys, nonMilestoneRunKeys });
       }
     });
   };
@@ -122,7 +123,8 @@ export function createLegacyOps(ctx: StoreState) {
       const before = saved.data() as UserProfile;
       const next = await rebuildAttendanceCredit(tx, firestore, before);
       delete next.pendingLegacyClaim;
-      const changed = next.attendancePolicyVersion !== before.attendancePolicyVersion || Boolean(before.pendingLegacyClaim) || next.legacyEventRuns !== before.legacyEventRuns || next.totalRuns !== before.totalRuns ||
+      const changed = next.attendancePolicyVersion !== before.attendancePolicyVersion || Boolean(before.pendingLegacyClaim) || next.legacyEventRuns !== before.legacyEventRuns || next.totalRuns !== before.totalRuns || next.milestoneRuns !== before.milestoneRuns ||
+        stableJson(next.nonMilestoneRunKeys) !== stableJson(before.nonMilestoneRunKeys) ||
         stableJson(next.legacyRunKeys) !== stableJson(before.legacyRunKeys) || stableJson(next.appRunKeys) !== stableJson(before.appRunKeys);
       if (!changed) return;
       next.rewardEpoch = (before.rewardEpoch || 0) + 1;
@@ -147,7 +149,8 @@ export function createLegacyOps(ctx: StoreState) {
       if (!added) throw new Error('An admin needs to run Recompute rewards for everyone to finish this claim.');
       const legacyRunKeys = [...new Set([...(before.legacyRunKeys || []), ...added])].sort();
       const legacyEventRuns = legacyAttendanceCredit(legacyRunKeys, before.appRunKeys || []);
-      const next = { ...before, legacyRunKeys, legacyEventRuns, totalRuns: before.totalRuns + legacyEventRuns - (before.legacyEventRuns || 0) };
+      const nonMilestoneRunKeys = [...new Set([...(before.nonMilestoneRunKeys || []), ...(history.data()?.nonMilestoneRunKeys || [])])].sort();
+      const next = withMilestoneTotals({ ...before, nonMilestoneRunKeys, legacyRunKeys, legacyEventRuns, totalRuns: before.totalRuns + legacyEventRuns - (before.legacyEventRuns || 0) });
       delete next.pendingLegacyClaim;
       tx.set(ref, cleanFirestoreData(next));
       tx.set(doc(firestore, 'members', key), toPublicMember(next, key));
@@ -350,11 +353,11 @@ export function createLegacyOps(ctx: StoreState) {
       const addedKeys = Array.from({ length: lp.newCount }, (_, i) => `demo:${lp.id}:${i}`);
       const legacyRunKeys = [...new Set([...previousKeys, ...addedKeys])].sort();
       const legacyEventRuns = legacyAttendanceCredit(legacyRunKeys, u.appRunKeys || []);
-      return { ...u, claimGearPending: true, linkedLegacyIds: [...(u.linkedLegacyIds || []), legacyId],
+      return withMilestoneTotals({ ...u, claimGearPending: true, linkedLegacyIds: [...(u.linkedLegacyIds || []), legacyId],
         linkedLegacyNames: [...(u.linkedLegacyNames || []), lp!.name],
         pre2021Runs: u.pre2021Runs + lp!.oldCount,
         legacyRunKeys, legacyEventRuns,
-        totalRuns: u.totalRuns + lp!.oldCount + legacyEventRuns - (u.legacyEventRuns || 0) };
+        totalRuns: u.totalRuns + lp!.oldCount + legacyEventRuns - (u.legacyEventRuns || 0) });
     };
     let updated: UserProfile;
     if (isFirebaseConfigured && db) {
@@ -551,7 +554,7 @@ export function createLegacyOps(ctx: StoreState) {
           const { removed: _removed, ...profile } = p;
           Object.assign(profile, { attendanceReady: true });
           tx.set(ref, { ...profile, claimedBy: old.data()?.claimedBy || null, claimedAt: old.data()?.claimedAt || null });
-          tx.set(doc(currentDb, 'legacy_history', p.id), { id: p.id, events: imp.histories[p.id] || [], attendanceKeys: historicalRunKeys(imp.histories[p.id] || []) });
+          tx.set(doc(currentDb, 'legacy_history', p.id), { id: p.id, events: imp.histories[p.id] || [], attendanceKeys: historicalRunKeys(imp.histories[p.id] || []), nonMilestoneRunKeys: excludedAttendanceKeys(imp.histories[p.id] || []) });
         }
         changed.forEach((u, n) => {
           tx.set(doc(currentDb, 'users', u.email), cleanFirestoreData(u));

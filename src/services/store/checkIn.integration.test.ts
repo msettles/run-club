@@ -410,3 +410,27 @@ it.skipIf(!enabled)('maintenance explains organizer publish refusal while an adm
   expect((await getDoc(doc(backend.current!, 'meetup_codes', await codeKeyFor(details.date, 'FUTURE')))).data()?.runId).toBe(created.id);
   expect((await getDoc(doc(backend.current!, 'routes', route.id))).data()?.referenced).toBe(true);
 });
+
+it.skipIf(!enabled)('fun-run check-in adds lifetime attendance but no milestone credit, then the next eligible run earns gear', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const store = context.firestore() as unknown as Firestore;
+    await updateDoc(doc(store, 'users', email), { totalRuns: 4, loggedRuns: 4, runCount: 4 });
+    await updateDoc(doc(store, 'runs', 'first'), { countsTowardMilestones: false });
+    await updateDoc(doc(store, 'meetup_events', 'first'), { countsTowardMilestones: false });
+  });
+  const ops = operations();
+  const fun = await ops.checkInRunner({ eventId: 'first', userEmail: email, codeWordEntered: 'FIRST', activity: 'running', distanceChoice: 'route' });
+  expect(fun.success).toBe(true);
+  await fun.rewardsReady;
+  expect((await getDoc(doc(backend.current!, 'users', email))).data()).toMatchObject({ totalRuns: 5, milestoneRuns: 4, nonMilestoneRunKeys: ['run:first'] });
+  expect((await getDoc(doc(backend.current!, 'milestone_alerts', `m5_${email}`))).exists()).toBe(false);
+  const edit = await ops.checkInRunner({ eventId: 'first', userEmail: email, codeWordEntered: 'FIRST', activity: 'walking', distanceChoice: 'route' });
+  expect(edit.success).toBe(true);
+  await edit.rewardsReady;
+  expect((await getDoc(doc(backend.current!, 'users', email))).data()).toMatchObject({ totalRuns: 5, milestoneRuns: 4 });
+  const normal = await ops.checkInRunner({ eventId: 'second', userEmail: email, codeWordEntered: 'SECOND', activity: 'running', distanceChoice: 'route' });
+  expect(normal.success).toBe(true);
+  await normal.rewardsReady;
+  expect((await getDoc(doc(backend.current!, 'users', email))).data()).toMatchObject({ totalRuns: 6, milestoneRuns: 5 });
+  expect((await getDoc(doc(backend.current!, 'milestone_alerts', `m5_${email}`))).exists()).toBe(true);
+});

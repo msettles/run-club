@@ -161,6 +161,7 @@ export function toPublicMember(user: UserProfile, memberKey: string): Record<str
     id: memberKey,
     name: user.displayName,
     totalRuns: user.totalRuns,
+    milestoneRuns: user.milestoneRuns ?? user.totalRuns,
     totalMiles: user.totalMiles,
     runCount: user.runCount,
     walkCount: user.walkCount,

@@ -55,6 +55,8 @@ export function createEventOps(ctx: StoreState) {
         if (savedEvent.data()?.codeWordSet !== false && opens !== undefined && opens <= Date.now() &&
             (oldDate !== event.date || opens !== win.opensAt.getTime() || savedEvent.data()?.checkInClosesAt?.toMillis?.() !== win.closesAt.getTime()))
           throw new Error('The date and check-in window are locked after check-in opens. Schedule another run for a different time.');
+        if (opens !== undefined && opens <= Date.now() && (savedEvent.data()?.countsTowardMilestones !== false) !== (event.countsTowardMilestones !== false))
+          throw new Error('Milestone eligibility is locked after check-in opens.');
         word = (event.codeWord || oldWord).trim().toUpperCase();
         if (!word) throw new Error('Enter the check-in code word.');
         const key = await codeKeyFor(event.date, word);

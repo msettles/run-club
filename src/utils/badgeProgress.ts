@@ -24,7 +24,7 @@ export function badgeProgress(badge: Badge, user: UserProfile): BadgeProgress | 
   };
   switch (cfg.type) {
     case 'milestone':
-      return levelUp(cfg.minTotalRuns || 1, cfg.step, user.totalRuns, 'runs');
+      return levelUp(cfg.minTotalRuns || 1, cfg.step, user.milestoneRuns ?? user.totalRuns, 'milestone runs');
     case 'activity': {
       const count = cfg.activityType === 'walking' ? user.walkCount || 0 : user.runCount || 0;
       return levelUp(cfg.activityCount || 10, cfg.step, count, cfg.activityType === 'walking' ? 'walks' : 'runs');

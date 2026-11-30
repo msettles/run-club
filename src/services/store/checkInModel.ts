@@ -1,4 +1,4 @@
-import { appAttendanceKeys, legacyAttendanceCredit } from '../../utils/attendanceIdentity';
+import { withMilestoneTotals, historicalRunKey, appAttendanceKeys, legacyAttendanceCredit } from '../../utils/attendanceIdentity';
 import type { ActivityType, DistanceChoice, UserProfile, MeetupEvent, CheckInRecord, RouteOption, Badge, MilestoneAlert, MilestoneReward } from '../../types';
 import { milestoneMeasure, milestoneTarget } from '../../utils/milestones';
 import { adjustDistanceCounts, recomputeBadges, datedEventsFrom, type LegacyEvent } from '../../utils/legacy';
@@ -38,6 +38,7 @@ export function calculateCheckIn(params: CheckInParams, u: UserProfile, event: M
 
     const newCheckIn: CheckInRecord = {
       ...(existingCheckIn || { eventTitle: event.title || '', eventSpecial: event.specialEvent || 'none' }),
+      ...(!existingCheckIn ? { countsTowardMilestones: event.countsTowardMilestones !== false } : {}),
       id: checkinId,
       runId: eventId,
       date: eventDate,
@@ -75,9 +76,11 @@ export function calculateCheckIn(params: CheckInParams, u: UserProfile, event: M
 
     const appRunKeys = [...new Set([...(u.appRunKeys || []), ...appAttendanceKeys([newCheckIn])])].sort();
     const legacyEventRuns = u.legacyRunKeys ? legacyAttendanceCredit(u.legacyRunKeys, appRunKeys) : (u.legacyEventRuns || 0);
-    const withTotals: UserProfile = {
+    const nonMilestoneRunKeys = [...new Set([...(u.nonMilestoneRunKeys || []),
+      ...(newCheckIn.countsTowardMilestones === false ? [historicalRunKey({ d: eventDate, r: eventId })] : [])])].sort();
+    const withTotals: UserProfile = withMilestoneTotals({
       ...u,
-      appRunKeys, legacyEventRuns,
+      appRunKeys, legacyEventRuns, nonMilestoneRunKeys,
       totalRuns: u.totalRuns + (isUpdate ? 0 : 1) + legacyEventRuns - (u.legacyEventRuns || 0),
       loggedRuns: isUpdate ? u.loggedRuns : u.loggedRuns + 1,
       totalMiles: Math.round((u.totalMiles - oldMiles + computedActualMiles) * 100) / 100,
@@ -85,7 +88,7 @@ export function calculateCheckIn(params: CheckInParams, u: UserProfile, event: M
       walkCount,
       petRunCount,
       distanceCounts,
-    };
+    });
 
     // Badges and streaks: the same rules as every other recalculation (recomputeBadges),
     // over claimed old-app sign-ins plus this app's check-ins with tonight's in place.
@@ -112,9 +115,9 @@ export function calculateCheckIn(params: CheckInParams, u: UserProfile, event: M
     const unlockedMilestones: MilestoneAlert[] = [];
     if (!isUpdate) {
       const base = { userEmail: cleanEmail, runnerName: updatedUser.displayName, shirtSize: updatedUser.shirtSize, date: eventDate, time: timeStr, runId: eventId, fulfilled: false };
-      const runMilestone = milestones.find((m) => milestoneMeasure(m) === 'runs' && milestoneTarget(m) === updatedUser.totalRuns);
+      const runMilestone = milestones.find((m) => milestoneMeasure(m) === 'runs' && milestoneTarget(m) === updatedUser.milestoneRuns && (updatedUser.milestoneRuns || 0) > (u.milestoneRuns ?? u.totalRuns));
       if (runMilestone) {
-        unlockedMilestones.push({ ...base, id: `m${updatedUser.totalRuns}_${cleanEmail}`, milestoneRuns: updatedUser.totalRuns, milestoneName: runMilestone.name, reward: runMilestone.reward, perks: runMilestone.perks, hasGear: runMilestone.hasGear !== false });
+        unlockedMilestones.push({ ...base, id: `m${updatedUser.milestoneRuns}_${cleanEmail}`, milestoneRuns: updatedUser.milestoneRuns!, milestoneName: runMilestone.name, reward: runMilestone.reward, perks: runMilestone.perks, hasGear: runMilestone.hasGear !== false });
       }
       // Several mileage milestones can be crossed at once; each gets its own alert, lowest first.
       for (const m of milestones.filter((x) => milestoneMeasure(x) === 'miles').sort((x, y) => milestoneTarget(x) - milestoneTarget(y))) {

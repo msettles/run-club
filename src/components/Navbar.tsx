@@ -229,6 +229,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <div>
                         <span className="text-[10px] text-stone-400 uppercase font-bold block">Runs</span>
                         <span className="text-sm font-black text-amber-700">{currentUser.totalRuns}</span>
+                        <span className="block text-[10px] text-stone-600">{currentUser.milestoneRuns ?? currentUser.totalRuns} milestone runs</span>
                       </div>
                       <div>
                         <span className="text-[10px] text-stone-400 uppercase font-bold block">Miles</span>

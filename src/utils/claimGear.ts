@@ -1,6 +1,6 @@
 import type { MilestoneAlert, MilestoneReward } from '../types';
 import { milestoneMeasure, milestoneTarget } from './milestones';
-import { historicalRunKey, uniqueHistoricalAttendance, type HistoricalAttendance } from './attendanceIdentity';
+import { attendanceKeyResolver, historicalRunKey, uniqueHistoricalAttendance, type HistoricalAttendance } from './attendanceIdentity';
 
 /** One claimed old name: runs with no sign-in date, and its dated sign-ins. */
 export interface ClaimedHistory {
@@ -26,6 +26,10 @@ export interface ClaimGearResult {
  * unfulfilled. Only run-count milestones apply: old sign-ins have no mileage.
  */
 export function claimGearMilestones(claimed: ClaimedHistory[], milestones: MilestoneReward[]): ClaimGearResult {
+  const events = claimed.flatMap(p => p.events);
+  const resolve = attendanceKeyResolver(events);
+  const excluded = new Set(events.filter(e => e.countsTowardMilestones === false).map(resolve));
+  claimed = claimed.map(p => ({ ...p, events: p.events.filter(e => !excluded.has(resolve(e))) }));
   const total = (p: ClaimedHistory) => p.oldCount + uniqueHistoricalAttendance(p.events).length;
   const ordered = [...claimed].sort((a, b) => total(b) - total(a) || a.id.localeCompare(b.id));
   const [primary, ...others] = ordered;

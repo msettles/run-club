@@ -32,6 +32,7 @@ export const EditRunModal: React.FC<EditRunModalProps> = ({
   codeWordLockedSince,
 }) => {
   const [title, setTitle] = useState(run.title);
+  const [countsTowardMilestones, setCountsTowardMilestones] = useState(run.countsTowardMilestones !== false);
   const [specialEvent, setSpecialEvent] = useState<SpecialEventType>(run.specialEvent || 'none');
   const [date, setDate] = useState(run.date);
   const [time, setTime] = useState(run.time);
@@ -84,6 +85,7 @@ export const EditRunModal: React.FC<EditRunModalProps> = ({
       description,
       paceGroups,
       completed,
+      countsTowardMilestones,
       specialEvent: specialEvent !== 'none' ? specialEvent : undefined,
       }, codeWord);
       onClose();
@@ -113,6 +115,11 @@ export const EditRunModal: React.FC<EditRunModalProps> = ({
 
         {/* Scrollable Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
+          <div className="p-3 rounded-lg bg-stone-50 text-sm">
+            <label className="flex items-start gap-2"><input type="checkbox" checked={countsTowardMilestones} disabled={isSaving || Boolean(codeWordLockedSince)} onChange={(e) => setCountsTowardMilestones(e.target.checked)} />Count toward milestone accumulation</label>
+            <p className="mt-1 text-xs text-stone-600">Unchecked runs still add to total attendance, but not run-count milestones. This setting locks when check-in opens.</p>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-stone-700 mb-1">Run Title</label>

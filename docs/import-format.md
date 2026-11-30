@@ -2,6 +2,8 @@
 
 A club's history comes in as up to **three CSV files**: **Profiles** (one row per person), **Run history** (one row per run) and **Check-ins** (one row per person per run). Download an example of each, and check a file without importing it, from **Admin > Runners & Claims > "Import formats"**. The examples are also in [examples/](examples/).
 
+**Total runs and milestone runs are never imported as authoritative totals.** Existing attendance counts toward both by default. A run explicitly marked `Count toward milestone accumulation = No` adds to total runs, history, mileage, streaks and special-event participation but not the run-count milestone counter, badges or gear. Run-count milestones use the milestone counter; mileage milestones continue to use recorded miles.
+
 **Totals are never imported.** Runs, miles, walks, first-run date, streaks, badges and milestones are all recomputed from the check-ins plus each person's `No Check-In Runs` count. A "Total Runs" or "Total Miles" column in a file is ignored. Only the miles on each *check-in* are read.
 
 People **with an email** become members of the club (or are matched to an existing member). A member with no name gets one made from the start of the email (the domain is never used, because names are public); it can be edited later. People **without an email** become *past aliases*: names a runner can claim later. Blank cells are left empty, except the few things the app needs, which get a default (shown below).
@@ -29,6 +31,7 @@ Shirt size, city, zip and emergency contact aren't imported: members add them th
 | `Code Word` (also `Code Name`) | No | Empty |
 | `Special Event` | No | Not a special event |
 | `Location`, `Address`, `Route`, `Distance`, `Surface`, `Notes` | No | Club's usual location / empty / unknown / Pavement |
+| `Count toward milestone accumulation` | No | Yes; use `No` to include attendance in total runs but exclude it from run-count milestones |
 | `Run ID` | No | Made from the date; explicit IDs are needed for separate runs on one date |
 
 Code words validate check-in only. They never identify, merge or classify attendance. The approved historical input already has one run per date; the importer does not repeat its earlier consolidation.
@@ -112,3 +115,10 @@ It also retries saved, unfinished claim-merchandise delivery. Admins can run thi
 - Check-ins are credited by miles only (one loop). Loops in a file are not kept.
 - Imported runs carry no RSVP list.
 - Separate runs on one date require explicit Run IDs in both run and check-in files. Code-word changes do not affect attendance identity.
+
+
+### Adding attendance to existing historical names
+
+The unified importer replaces the dated attendance list for each name included in a package. A weekly update must include that name’s complete existing dated history plus the new attendance, and preserve its existing `No Check-In Runs` value. Do not upload a new-week-only, name-based file for existing aliases. Leave unrelated names out. Use canonical existing run IDs for runs already scheduled in the app, so a live check-in and a historical alias at the same run count once. A run’s import row supplies its special-event classification and milestone eligibility to held attendance and imported member check-ins. Include matching run metadata for retained history so placeholder runs do not reset its classification.
+
+An upload containing `No` eligibility requires the updated app and matching Firestore rules. The current staged November 2026 package must not be uploaded before that release. Deploying it remains a separate owner action; no reset or historical replacement is needed.

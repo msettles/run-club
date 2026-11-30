@@ -8,7 +8,7 @@ import {
   CheckInRecord,
 } from '../../types';
 import { routeSummary } from '../routeCatalog';
-import { appAttendanceKeys, legacyAttendanceCredit } from '../../utils/attendanceIdentity';
+import { withMilestoneTotals, appAttendanceKeys, legacyAttendanceCredit } from '../../utils/attendanceIdentity';
 import { computeCheckInWindow } from '../../utils/checkInWindow';
 import { buildMeetupFromRun } from '../../utils/runChoices';
 import {
@@ -257,8 +257,10 @@ export function createRunOps(ctx: StoreState & ReturnType<typeof createLegacyOps
     const removed = new Set(appAttendanceKeys([c]));
     const appRunKeys = remaining ? appAttendanceKeys(remaining) : (u.appRunKeys || []).filter(key => !removed.has(key));
     const legacyEventRuns = u.legacyRunKeys ? legacyAttendanceCredit(u.legacyRunKeys, appRunKeys) : (u.legacyEventRuns || 0);
-    return {
+    const retained = new Set([...(u.legacyRunKeys || []), ...appRunKeys]);
+    return withMilestoneTotals({
       ...u,
+      nonMilestoneRunKeys: (u.nonMilestoneRunKeys || []).filter(key => retained.has(key)),
       rewardEpoch: (u.rewardEpoch || 0) + 1,
       appRunKeys, legacyEventRuns,
       totalRuns: Math.max(0, u.totalRuns - 1 + legacyEventRuns - (u.legacyEventRuns || 0)),
@@ -268,7 +270,7 @@ export function createRunOps(ctx: StoreState & ReturnType<typeof createLegacyOps
       petRunCount: c.withPet ? Math.max(0, (u.petRunCount || 0) - 1) : u.petRunCount,
       totalMiles: Math.max(0, Math.round((u.totalMiles - m) * 100) / 100),
       distanceCounts: adjustDistanceCounts(u.distanceCounts, m, -1),
-    };
+    });
   };
 
   /** How many runners checked into a run (server count in Firebase mode). */

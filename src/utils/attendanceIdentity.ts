@@ -1,6 +1,6 @@
 import type { CheckInRecord } from '../types';
 
-export interface HistoricalAttendance { d: string; c?: string; r?: string }
+export interface HistoricalAttendance { d: string; c?: string; r?: string; countsTowardMilestones?: boolean }
 export const ATTENDANCE_POLICY_VERSION = 2;
 export const historicalRunKey = (event: HistoricalAttendance): string => event.r ? `run:${event.r}` : `date:${event.d}`;
 export function attendanceKeyResolver(context: HistoricalAttendance[]) {
@@ -34,4 +34,16 @@ export function uniqueHistoricalAttendance<T extends HistoricalAttendance>(event
     seen.add(key);
     return true;
   });
+}
+
+/** Missing eligibility preserves the historical policy: every run counts unless explicitly excluded. */
+export function excludedAttendanceKeys(events: HistoricalAttendance[], checkins: CheckInRecord[] = []): string[] {
+  const resolve = attendanceKeyResolver([...events, ...checkins.map(c => ({ d: c.date, r: c.runId }))]);
+  return [...new Set([
+    ...events.filter(e => e.countsTowardMilestones === false).map(resolve),
+    ...checkins.filter(c => c.countsTowardMilestones === false).map(c => historicalRunKey({ d: c.date, r: c.runId })),
+  ])].sort();
+}
+export function withMilestoneTotals<T extends { totalRuns: number; nonMilestoneRunKeys?: string[] }>(user: T): T & { milestoneRuns: number } {
+  return { ...user, milestoneRuns: Math.max(0, user.totalRuns - new Set(user.nonMilestoneRunKeys || []).size) };
 }

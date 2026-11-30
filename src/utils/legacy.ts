@@ -13,6 +13,7 @@ import type { Badge, CheckInRecord, LegacyMember, MeetupEvent, UserProfile } fro
 import { clubYmd } from './dateUtils';
 
 export interface LegacyEvent {
+  countsTowardMilestones?: boolean;
   r?: string; // Canonical imported run ID; older exports fall back to the date
   legacyId?: string;
   d: string; // YYYY-MM-DD
@@ -406,7 +407,7 @@ export function recomputeBadges(
         award(b.id, total >= 1 ? 1 : 0);
         break;
       case 'milestone':
-        award(b.id, steps(total, cfg.minTotalRuns || 1, cfg.isIncremental, cfg.step));
+        award(b.id, steps(user.milestoneRuns ?? total, cfg.minTotalRuns || 1, cfg.isIncremental, cfg.step));
         break;
       case 'activity': {
         const c = cfg.activityType === 'walking' ? walks : runs;

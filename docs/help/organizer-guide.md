@@ -72,3 +72,8 @@ Users and check-ins may be deleted only by admins. Organizers can delete runs on
 Run creation offers **Prepare an Instagram / Facebook post after saving**. A published upcoming run also has **Create Instagram / Facebook post** under Organizer tools. The preview prepares one map photo per distinct attached route; two routes produce two photos in one post, with an editable caption.
 
 **Club Meta access and server activation are still pending.** The preview can report an unavailable connection, and the current deployment cannot publish to those accounts. Saving a run is independent of social publication. Once activated, publication will require a separate explicit action after review. See [social publishing setup](../social-publishing.md); never put passwords or access tokens in a run, caption or repository file.
+
+
+### Runs that do not count toward milestones
+
+The create-run form has **Count toward milestone accumulation**, checked by default. Uncheck it for a fun run that should add to total attendance without advancing run-count milestone badges or gear. Special-event tagging is independent: a Thanksgiving Run can earn special-event participation while being excluded from the milestone run counter. Eligibility can be edited before check-in opens and is locked afterward. Existing runs without this setting continue to count. Miles, activity counts and streaks retain their usual behavior.

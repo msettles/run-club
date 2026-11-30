@@ -2,7 +2,7 @@
 
 Public project website: [Run Club](https://msettles.github.io/run-club/). The website publishes selected guides from this directory; the full technical record stays here.
 
-Current deployed app release: **1.6.5**, deployed November 15, 2026. Pending source release: **1.6.7**, not deployed; see [release notes](releases/1.6.7.md). These guides describe the Woodland Woodchuckers app. Scheduled run cards are the source for each event's time, venue and routes.
+Current app release: **1.6.8**, November 30, 2026; see [release notes](releases/1.6.8.md). These guides describe the Woodland Woodchuckers app. Scheduled run cards are the source for each event's time, venue and routes.
 
 ## Using the app
 

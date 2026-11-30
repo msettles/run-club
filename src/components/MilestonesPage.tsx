@@ -48,7 +48,7 @@ export const MilestonesPage: React.FC<MilestonesPageProps> = ({
   const [selectedCategory, setSelectedCategory] = useState('all');
   // Milestones are shown in their own section; they are never also badges.
   const allBadges = (badges || []).filter(isBadge);
-  const totalRuns = isSignedIn ? currentUser.totalRuns : 0;
+  const totalRuns = isSignedIn ? (currentUser.milestoneRuns ?? currentUser.totalRuns) : 0;
   const totalMiles = isSignedIn ? Math.round(currentUser.totalMiles * 10) / 10 : 0;
   const { nextMilestone, runsRemaining, progressPercent } = milestoneProgress(totalRuns, milestones);
   // Mileage milestones only show progress when the club has defined some.
@@ -86,7 +86,7 @@ export const MilestonesPage: React.FC<MilestonesPageProps> = ({
             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-white/20 space-y-3 max-w-xl">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-woodland-200">{currentUser.displayName}</span>
-                <span className="font-mono font-black text-amber-300 text-sm">{totalRuns} total runs{hasMileMilestones || totalMiles > 0 ? ` · ${totalMiles} mi` : ''}</span>
+                <span className="font-mono font-black text-amber-300 text-sm">{totalRuns} milestone runs · {currentUser.totalRuns} total runs{hasMileMilestones || totalMiles > 0 ? ` · ${totalMiles} mi` : ''}</span>
               </div>
               {nextMilestone ? (
                 <>

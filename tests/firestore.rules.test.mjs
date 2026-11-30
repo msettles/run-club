@@ -1108,3 +1108,24 @@ test('social and assisted attendance audits are server-only even for admin clien
     }
   }
 });
+
+test('milestone credit cannot be forged for a non-qualifying event or changed outside check-in', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await updateDoc(doc(c.firestore(), 'meetup_events', RUN), { countsTowardMilestones: false });
+    await updateDoc(doc(c.firestore(), 'runs', RUN), { countsTowardMilestones: false });
+  });
+  const alice = ctx(ALICE);
+  await assertFails(checkInBatch(alice, ALICE)); // Missing false snapshot cannot pretend the run qualifies.
+  const user = baseUser(ALICE);
+  const updated = { ...user, totalRuns: 5, milestoneRuns: 4, nonMilestoneRunKeys: [`run:${RUN}`], loggedRuns: 5, runCount: 5, totalMiles: 15.1,
+    appRunKeys: [`run:${RUN}`], distanceCounts: { '3': 1, '3.1': 1, '3.1 mi': 1 }, lastCheckInUpdatedAt: '2026-11-11T18:05:00.000Z', lastCheckInDate: DATE, lastCheckInRunId: RUN };
+  const batch = writeBatch(alice);
+  batch.set(doc(alice, 'checkins', `${RUN}_${ALICE}`), checkIn(ALICE, { countsTowardMilestones: false }));
+  batch.set(doc(alice, 'users', ALICE), updated);
+  batch.set(doc(alice, 'members', memberKeyFor(ALICE)), { ...memberFromUser(updated), milestoneRuns: 4 });
+  await assertSucceeds(batch.commit());
+  await assertFails(updateDoc(doc(alice, 'users', ALICE), { milestoneRuns: 5, nonMilestoneRunKeys: [] }));
+  await assertFails(updateDoc(doc(alice, 'checkins', `${RUN}_${ALICE}`), { countsTowardMilestones: true }));
+  await assertFails(updateDoc(doc(ctx(ORGANIZER), 'meetup_events', RUN), { countsTowardMilestones: true }));
+  await assertFails(updateDoc(doc(ctx(ORGANIZER), 'runs', RUN), { countsTowardMilestones: true }));
+});

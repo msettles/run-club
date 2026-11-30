@@ -197,7 +197,7 @@ export const MembersTab: React.FC<AdminDashboardProps> = (props) => {
     setExportBusy(true); setExportMessage('');
     try {
     const profiles = props.onExportStaffUsers ? await props.onExportStaffUsers() : users;
-    const headers = ['Email', 'Display Name', 'Shirt Size', 'Birthday', 'Age', 'Total Runs', 'No Check-In Runs', 'Logged Runs', 'Total Miles', 'Runs Count', 'Walks Count', 'First Run Date', 'Linked Legacy Names'];
+    const headers = ['Email', 'Display Name', 'Shirt Size', 'Birthday', 'Age', 'Total Runs', 'Milestone Runs', 'No Check-In Runs', 'Logged Runs', 'Total Miles', 'Runs Count', 'Walks Count', 'First Run Date', 'Linked Legacy Names'];
     const rows = profiles.map((u) => [
       u.email,
       u.displayName,
@@ -205,6 +205,7 @@ export const MembersTab: React.FC<AdminDashboardProps> = (props) => {
       u.birthday || '',
       calculateAge(u.birthday) ?? u.age ?? '',
       u.totalRuns,
+      u.milestoneRuns ?? u.totalRuns,
       u.pre2021Runs,
       u.loggedRuns,
       u.totalMiles,
@@ -336,7 +337,7 @@ export const MembersTab: React.FC<AdminDashboardProps> = (props) => {
                       {u.shirtSize}
                     </span>
                   </td>
-                  <td className="py-2.5 px-3 font-mono font-black text-amber-700">{u.totalRuns}</td>
+                  <td className="py-2.5 px-3 font-mono font-black text-amber-700">{u.totalRuns}<span className="block text-[10px] text-stone-500">{u.milestoneRuns ?? u.totalRuns} milestone</span></td>
                   <td className="py-2.5 px-3 font-mono text-stone-500" title="Runs with no check-in record + dated sign-ins from claimed past names">
                     {u.pre2021Runs} + {u.legacyEventRuns || 0}
                   </td>

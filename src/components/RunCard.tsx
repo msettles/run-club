@@ -396,6 +396,7 @@ export const RunCard: React.FC<RunCardProps> = ({
           )}
         </div>
       </div>
+      {run.countsTowardMilestones === false && <p className="text-xs text-stone-600 px-4 pb-2">Counts toward total runs only; excluded from run-count milestones.</p>}
       {(onOpenRoster || onEdit || onDelete || onSocialPost) && (
         <div role="group" aria-label={`Organizer tools for ${run.title}`} className="border-t border-stone-200 bg-woodland-50/50 px-4 py-3">
           <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-woodland-700">Organizer tools</p>

@@ -103,3 +103,21 @@ test('offline check-in edits keep choices and saved attendance until the runner 
   expect((await stored(page, STORAGE_KEYS.CHECKINS))[0].activity).toBe('walking');
   expect(await stored(page, STORAGE_KEYS.CHECKINS)).toHaveLength(1);
 });
+
+test('a fun-run check-in shows distinct total and milestone counts after reload', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(({ keys }) => {
+    const events = JSON.parse(localStorage.getItem(keys.MEETUP_EVENTS) || '[]');
+    events[0].countsTowardMilestones = false;
+    localStorage.setItem(keys.MEETUP_EVENTS, JSON.stringify(events));
+  }, { keys: STORAGE_KEYS });
+  const dialog = await saveCheckIn(page);
+  await expect.poll(async () => (await stored(page, STORAGE_KEYS.USERS)).find((u: { email: string }) => u.email === email)?.milestoneRuns).toBe(0);
+  expect((await stored(page, STORAGE_KEYS.USERS)).find((u: { email: string }) => u.email === email)?.totalRuns).toBe(1);
+  await expect(dialog.getByText('🎉 Major Milestone Unlocked!')).toHaveCount(0);
+  await page.goto('/');
+  await page.reload();
+  await page.getByRole('button', { name: 'Milestones', exact: true }).click();
+  await expect(page.getByText(/0 milestone runs · 1 total runs/)).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('milestone-counts.png'), fullPage: true });
+});

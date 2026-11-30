@@ -89,7 +89,7 @@ export function routeOptionFromRoute(route: GPXRoute, maxLoops = route.maxLoops 
  * Keeps an existing event's code word and notes unless a new code word is given.
  */
 export function buildMeetupFromRun(
-  run: Pick<RunEvent, 'id' | 'date' | 'time' | 'title' | 'specialEvent' | 'routeChoices' | 'routeId'>,
+  run: Pick<RunEvent, 'id' | 'date' | 'time' | 'title' | 'countsTowardMilestones' | 'specialEvent' | 'routeChoices' | 'routeId'>,
   routes: GPXRoute[],
   codeWord: string,
   existing?: MeetupEvent
@@ -114,6 +114,7 @@ export function buildMeetupFromRun(
     title: run.title,
     codeWord: (codeWord || existing?.codeWord || 'WOODCHUCK').trim().toUpperCase(),
     specialEvent: run.specialEvent,
+    countsTowardMilestones: run.countsTowardMilestones !== false,
     activeDistances: activeKeys,
     routes: routeMap,
   };

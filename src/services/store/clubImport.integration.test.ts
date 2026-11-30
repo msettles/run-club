@@ -230,3 +230,31 @@ it.skipIf(!enabled)('refuses to import without admin access', async () => {
   backend.current = env.authenticatedContext('runner', { email: 'runner@example.test', email_verified: true }).firestore() as unknown as Firestore;
   await expect(ops.importClubData(commit())).rejects.toHaveProperty('code', 'permission-denied');
 });
+
+it.skipIf(!enabled)('imports a Thanksgiving fun run separately, preserves total versus milestone counts across claims and recomputation', async () => {
+  const { ops, db, context } = setup();
+  const files = {
+    profiles: 'Email,Name,No Check-In Runs\njane@example.test,Jane Runner,4\n,OLD NAME,0\n,SECOND NAME,0\n',
+    runs: 'Date,Title,Special Event,Count toward milestone accumulation\n2026-11-25,Wednesday Run,,Yes\n2026-11-26,Thanksgiving Run,turkey_trot,No\n',
+    checkins: 'Name,Date\nOLD NAME,2026-11-25\nOLD NAME,2026-11-26\nSECOND NAME,2026-11-26\n',
+  };
+  const payload = commit(files);
+  expect((await ops.importClubData(payload)).rewards.failed).toBe(0);
+  expect((await getDoc(doc(db(), 'legacy_history', 'old-name'))).data()?.nonMilestoneRunKeys).toEqual(['run:run-2026-11-26']);
+  context.legacyMembers = (await getDocs(collection(db(), 'legacy_profiles'))).docs.map(d => d.data()) as StoreState['legacyMembers'];
+  context.milestones = [];
+  context.users = (await getDocs(collection(db(), 'users'))).docs.map(d => d.data()) as UserProfile[];
+  await createLegacyOps(context).adminSetLegacyClaim('old-name', 'jane@example.test');
+  const after = (await getDoc(doc(db(), 'users', 'jane@example.test'))).data() as UserProfile;
+  expect(after).toMatchObject({ totalRuns: 6, milestoneRuns: 5, nonMilestoneRunKeys: ['run:run-2026-11-26'] });
+  expect((await getDoc(doc(db(), 'members', await memberKeyFor('jane@example.test')))).data()?.milestoneRuns).toBe(5);
+  // A second claimed spelling at the fun run cannot add either counter or count toward gear.
+  backend.current = env.authenticatedContext('jane', { email: 'jane@example.test', email_verified: true }).firestore() as unknown as Firestore;
+  const claimed = await createLegacyOps({ ...context, currentUserEmail: after.email }).claimLegacyProfile(after, 'second-name');
+  expect(claimed).toMatchObject({ totalRuns: 6, milestoneRuns: 5 });
+  backend.current = env.authenticatedContext('owner', { email: admin, email_verified: true }).firestore() as unknown as Firestore;
+  expect(await ops.recomputeRewards(['jane@example.test'])).toMatchObject({ updated: 1, failed: [] });
+  expect((await getDoc(doc(db(), 'users', 'jane@example.test'))).data()).toMatchObject({ totalRuns: 6, milestoneRuns: 5 });
+  expect((await ops.importClubData(payload)).rewards.failed).toBe(0);
+  expect((await getDoc(doc(db(), 'users', 'jane@example.test'))).data()).toMatchObject({ totalRuns: 6, milestoneRuns: 5 });
+});

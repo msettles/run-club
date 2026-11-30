@@ -84,6 +84,7 @@ export interface RunRouteChoice {
 }
 
 export interface RunEvent {
+  countsTowardMilestones?: boolean; // Missing means true for existing attendance.
   deleting?: boolean;
   id: string;
   title: string;
@@ -202,6 +203,7 @@ export interface RouteOption {
 }
 
 export interface MeetupEvent {
+  countsTowardMilestones?: boolean; // Missing means true for existing attendance.
   deleting?: boolean;
   id: string;          // The run's ID (one check-in event per run)
   runId?: string;      // Same as id; stored explicitly on Firestore docs
@@ -219,6 +221,7 @@ export interface MeetupEvent {
 }
 
 export interface CheckInRecord {
+  countsTowardMilestones?: boolean; // Missing means true for existing attendance.
   id: string;                // `${runId}_${email}`: one check-in per runner per run
   runId?: string;            // The run checked into (missing only on old local sample data)
   date: string;              // YYYY-MM-DD
@@ -270,6 +273,8 @@ export interface UserProfile {
   claimGearPending?: boolean; // Durable delivery retry, saved atomically with a historical claim
   attendancePolicyVersion?: number; // Admin migration invalidates proofs from older identity/tag rules
   loggedRuns: number;        // Check-ins in this app
+  milestoneRuns?: number;   // Total attendance minus explicitly excluded run identities
+  nonMilestoneRunKeys?: string[]; // Private union of excluded legacy/app attendance
   totalRuns: number;         // pre2021Runs + legacyEventRuns + loggedRuns
   totalMiles: number;        // Cumulative miles walked + run
   runCount: number;          // Total times ran

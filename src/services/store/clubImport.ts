@@ -12,7 +12,7 @@ import { isFirebaseConfigured, db } from '../firebase';
 import { codeKeyFor, memberKeyFor } from '../../utils/memberKey';
 import { datedEventsFrom, recomputeBadges, type LegacyEvent } from '../../utils/legacy';
 import { totalsFromCheckins } from '../../utils/memberTotals';
-import { historicalRunKeys } from '../../utils/attendanceIdentity';
+import { excludedAttendanceKeys, historicalRunKeys } from '../../utils/attendanceIdentity';
 import { rebuildAttendanceCredit } from './attendanceCredit';
 import type { ImportCommit } from '../../utils/importCommit';
 import { assertDocumentFitsFirestore, cleanFirestoreData, toPublicMember } from './helpers';
@@ -240,7 +240,7 @@ export function createClubImportOps(ctx: StoreState & ReturnType<typeof createLe
       if (JSON.stringify(sortKeys(before)) === JSON.stringify(sortKeys(desired))) { result.checkinsUnchanged++; return; }
       // The app's own check-ins (made at a run) are never replaced by an import.
       if (before.source === 'pwa') { result.checkinsUnchanged++; return; }
-      const fixed = (['createdAt', 'eventTitle', 'eventSpecial', 'date', 'runId', 'userEmail', 'id'] as const).some((f) => before[f] !== desired[f]);
+      const fixed = (['createdAt', 'eventTitle', 'eventSpecial', 'countsTowardMilestones', 'date', 'runId', 'userEmail', 'id'] as const).some((f) => before[f] !== desired[f]);
       if (fixed) await deleteDoc(ref);
       await setDoc(ref, desired);
       result.checkinsUpdated++; touched.add(c.userEmail);
@@ -263,7 +263,7 @@ export function createClubImportOps(ctx: StoreState & ReturnType<typeof createLe
         if (!saved.exists()) {
           const batch = writeBatch(firestore);
           batch.set(ref, { ...profile, claimedBy: null, claimedAt: null });
-          batch.set(historyRef, { id: alias.id, events: alias.events, attendanceKeys: historicalRunKeys(alias.events) });
+          batch.set(historyRef, { id: alias.id, events: alias.events, attendanceKeys: historicalRunKeys(alias.events), nonMilestoneRunKeys: excludedAttendanceKeys(alias.events) });
           await batch.commit();
           entries.set(alias.id, { id: alias.id, name: alias.name, oldCount: alias.oldCount, newCount });
           poolChanged = true; result.aliasesHeld++;
@@ -287,7 +287,7 @@ export function createClubImportOps(ctx: StoreState & ReturnType<typeof createLe
           }
           const keys = await Promise.all(changed.map((u) => memberKeyFor(u.email)));
           tx.update(ref, profile);
-          tx.set(historyRef, { id: alias.id, events: alias.events, attendanceKeys: historicalRunKeys(alias.events) });
+          tx.set(historyRef, { id: alias.id, events: alias.events, attendanceKeys: historicalRunKeys(alias.events), nonMilestoneRunKeys: excludedAttendanceKeys(alias.events) });
           changed.forEach((u, i) => { tx.set(doc(firestore, 'users', u.email), cleanFirestoreData(u)); tx.set(doc(firestore, 'members', keys[i]), toPublicMember(u, keys[i])); touched.add(u.email); });
         });
         entries.set(alias.id, { id: alias.id, name: alias.name, oldCount: alias.oldCount, newCount });

@@ -40,6 +40,7 @@ export const PROFILE_COLUMNS = {
 } satisfies Record<string, ImportColumn>;
 
 export const RUN_COLUMNS = {
+  countsTowardMilestones: { header: 'Count toward milestone accumulation', aliases: ['Counts Toward Milestones', 'Milestone Eligible'], required: 'no', meaning: 'Yes counts toward run-count milestones; No counts only toward total attendance.', whenBlank: 'Yes.' },
   date: { header: 'Date', aliases: ['Run Date'], required: 'always', meaning: 'The day of the run, as 2026-10-07 or 10/7/2026.', whenBlank: 'The row is skipped.' },
   time: { header: 'Time', aliases: ['Start Time'], required: 'no', meaning: 'When the run started, such as 18:30.', whenBlank: '18:30.' },
   title: { header: 'Title', aliases: ['Run Title', 'Event', 'Event Title'], required: 'no', meaning: 'The run’s name.', whenBlank: '"Group run".' },
@@ -218,6 +219,7 @@ export function planProfilesImport(csvText: string, now = new Date()): ProfilesP
 // ---- 2. Run history ----
 
 export interface ImportedRun {
+  countsTowardMilestones?: boolean;
   runId: string;
   date: string;
   time: string;
@@ -290,6 +292,9 @@ export function planRunsImport(csvText: string, now = new Date(), knownSpecialEv
       plan.stats.skippedRows++; continue;
     }
     seen.add(dup);
+    if (cell('countsTowardMilestones').trim() && !/^(yes|true|1|no|false|0)$/i.test(cell('countsTowardMilestones').trim())) {
+      plan.issues.push({ row, level: 'error', message: 'Count toward milestone accumulation must be Yes or No.' }); continue;
+    }
     runDates.set(runId,date);
     if (!givenId) automaticDates.add(date);
     const timeText = cell('time');
@@ -306,6 +311,7 @@ export function planRunsImport(csvText: string, now = new Date(), knownSpecialEv
     }
     if (specialText) { const label = matched?.name || specialText; plan.specialEvents[label] = (plan.specialEvents[label] || 0) + 1; }
     plan.runs.push({
+      ...(cell('countsTowardMilestones').trim() ? { countsTowardMilestones: !/^(no|false|0)$/i.test(cell('countsTowardMilestones').trim()) } : {}),
       runId, date, time: time ?? '18:30:00', timeDefaulted: !time, title: cell('title') || 'Group run', codeWord,
       specialEvent: specialText, specialEventId: matched?.id, location: cell('location'), address: cell('address'), route: cell('route'),
       distance: distance !== undefined && Number.isFinite(distance) && distance >= 0 ? distance : undefined, surface, notes: cell('notes'),

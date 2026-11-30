@@ -78,11 +78,13 @@ function recordFor(run: ImportedRun, placeholder: boolean, creditedMiles: number
     locationName: run.location || DEFAULT_RUN_LOCATION, address: run.address,
     distanceMiles: miles, surface: run.surface as RunEvent['surface'], elevationGainFt: 0,
     description: run.notes, paceGroups: [], attendees: [], organizerName: 'Imported history',
+    ...(run.countsTowardMilestones === false ? { countsTowardMilestones: false } : {}),
     completed: true, ...(specialEvent ? { specialEvent } : {}),
   };
   // No check-in window is stored. A run without one can never be checked into (the rules need the window),
   // yet an admin can still correct it by importing the file again. The app shows it as a past run by its date.
   const meetup: MeetupEvent = {
+    ...(run.countsTowardMilestones === false ? { countsTowardMilestones: false } : {}),
     id: run.runId, runId: run.runId, date: run.date, time, title: run.title, codeWord: '',
     ...(specialEvent ? { specialEvent } : {}),
     activeDistances: keys, routes, codeWordSet: true,
@@ -129,7 +131,7 @@ export function buildImportCommit(profiles: ProfilesPlan | undefined, runs: Runs
   const heldEvents = new Map<string, LegacyEvent[]>();
   const held = (c: ImportedCheckIn) => {
     const record = byId.get(c.runId)!;
-    heldEvents.set(c.personKey, [...(heldEvents.get(c.personKey) || []), { r: c.runId, d: c.date, t: c.time, c: record.codeWord || '', s: record.run.specialEvent || 'none' }]);
+    heldEvents.set(c.personKey, [...(heldEvents.get(c.personKey) || []), { r: c.runId, d: c.date, t: c.time, c: record.codeWord || '', s: record.run.specialEvent || 'none', ...(record.run.countsTowardMilestones === false ? { countsTowardMilestones: false } : {}) }]);
   };
   for (const c of rows) {
     if (!c.person.email) { held(c); continue; }
@@ -143,6 +145,7 @@ export function buildImportCommit(profiles: ProfilesPlan | undefined, runs: Runs
       distanceChoice: String(miles), actualMiles: miles, routeName: c.route || record.run.title, loops: 1, withPet: c.withPet,
       source: 'legacy_import', createdAt: stamp, updatedAt: stamp,
       ...(record.codeWord ? { codeWord: record.codeWord } : {}),
+      ...(record.run.countsTowardMilestones === false ? { countsTowardMilestones: false } : {}),
       eventTitle: record.run.title, eventSpecial: record.run.specialEvent || 'none',
     });
   }

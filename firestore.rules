@@ -169,7 +169,8 @@ service cloud.firestore {
     function checkInMetadataMatches(c) {
       let ev = get(eventPath(c.runId)).data;
       return (!('eventTitle' in c) || c.eventTitle == ev.get('title', '')) &&
-        (!('eventSpecial' in c) || c.eventSpecial == ev.get('specialEvent', 'none'));
+        (!('eventSpecial' in c) || c.eventSpecial == ev.get('specialEvent', 'none')) &&
+        c.get('countsTowardMilestones', true) == ev.get('countsTowardMilestones', true);
     }
     function validRouteCredit(c) {
       let ev = get(eventPath(c.runId)).data;
@@ -237,7 +238,7 @@ service cloud.firestore {
                'id', 'title', 'date', 'time', 'locationName', 'meetingCoordinates',
                'address', 'distanceMiles', 'surface', 'elevationGainFt', 'description',
                'routeId', 'routeChoices', 'paceGroups', 'attendees', 'organizerName',
-               'completed', 'specialEvent', 'deleting', 'attendeeIds'
+               'completed', 'specialEvent', 'deleting', 'attendeeIds', 'countsTowardMilestones'
              ]) &&
              data.keys().hasAll([
                'id', 'title', 'date', 'time', 'locationName', 'address',
@@ -245,6 +246,7 @@ service cloud.firestore {
                'paceGroups', 'attendees', 'organizerName'
              ]) &&
              data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+             (!('countsTowardMilestones' in data) || data.countsTowardMilestones is bool) &&
              data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
              data.date is string && data.date.size() >= 8 && data.date.size() <= 25 &&
              data.time is string && data.time.size() >= 1 && data.time.size() <= 30 &&
@@ -340,7 +342,7 @@ service cloud.firestore {
     // Public leaderboard projection. Deliberately has no email or other PII.
     function isValidMember(data) {
       return data.keys().hasOnly([
-               'id', 'name', 'avatarUrl', 'totalRuns', 'totalMiles', 'runCount',
+               'id', 'name', 'avatarUrl', 'totalRuns', 'milestoneRuns', 'totalMiles', 'runCount',
                'walkCount', 'petRunCount', 'streak', 'favoritePace',
                'unlockedBadgeIds', 'badgeCounts', 'joinedDate', 'lastCheckInDate', 'streakProofWeek'
              ]) &&
@@ -356,6 +358,7 @@ service cloud.firestore {
              data.favoritePace is string && data.favoritePace.size() >= 1 && data.favoritePace.size() <= 50 &&
              data.unlockedBadgeIds is list && data.unlockedBadgeIds.size() <= 100 &&
              data.joinedDate is string && data.joinedDate.size() >= 4 && data.joinedDate.size() <= 35 &&
+             (!('milestoneRuns' in data) || (data.milestoneRuns is number && data.milestoneRuns >= 0 && data.milestoneRuns <= data.totalRuns)) &&
              (!('runCount' in data) || data.runCount is number) &&
              (!('walkCount' in data) || data.walkCount is number) &&
              (!('petRunCount' in data) || data.petRunCount is number) &&
@@ -369,7 +372,7 @@ service cloud.firestore {
     function memberMirrorsUser(data, email) {
       let u = getAfter(userPath(email)).data;
       return u.get('pendingLegacyClaim', '') == '' && data.name == u.displayName &&
-        data.totalRuns == u.totalRuns &&
+        data.totalRuns == u.totalRuns && data.get('milestoneRuns', data.totalRuns) == u.get('milestoneRuns', u.totalRuns) &&
         data.totalMiles == u.totalMiles &&
         data.unlockedBadgeIds == u.unlockedBadgeIds &&
         data.get('badgeCounts', {}) == u.get('badgeCounts', {}) &&
@@ -383,7 +386,7 @@ service cloud.firestore {
       return data.keys().hasOnly([
                'id', 'runId', 'date', 'time', 'userEmail', 'activity', 'distanceChoice',
                'actualMiles', 'createdAt', 'updatedAt', 'runnerName', 'routeName',
-               'loops', 'withPet', 'source', 'codeWord', 'eventTitle', 'eventSpecial'
+               'loops', 'withPet', 'source', 'codeWord', 'eventTitle', 'eventSpecial', 'countsTowardMilestones'
              ]) &&
              data.keys().hasAll([
                'id', 'runId', 'date', 'time', 'userEmail', 'activity', 'distanceChoice',
@@ -403,6 +406,7 @@ service cloud.firestore {
              data.createdAt is string && data.createdAt.size() >= 8 && data.createdAt.size() <= 40 &&
              data.updatedAt is string && data.updatedAt.size() >= 8 && data.updatedAt.size() <= 40 &&
              (!('eventTitle' in data) || (data.eventTitle is string && data.eventTitle.size() <= 150)) &&
+             (!('countsTowardMilestones' in data) || data.countsTowardMilestones is bool) &&
              (!('eventSpecial' in data) || (data.eventSpecial is string && data.eventSpecial.size() <= 100)) &&
              (!('runnerName' in data) || (data.runnerName is string && data.runnerName.size() <= 100)) &&
              (!('routeName' in data) || (data.routeName is string && data.routeName.size() <= 150)) &&
@@ -420,7 +424,7 @@ service cloud.firestore {
                'createdAt', 'age', 'birthday', 'city', 'zipCode', 'preferredPace',
                'petRunCount', 'distanceCounts', 'firstRunDate', 'badgeCounts',
                'emergencyContact', 'lastCheckInDate', 'lastCheckInRunId', 'linkedLegacyIds',
-               'lastCheckInUpdatedAt', 'legacyEventRuns', 'legacyRunKeys', 'appRunKeys', 'pendingLegacyClaim', 'claimGearPending', 'attendancePolicyVersion', 'currentStreakWeeks', 'longestStreakWeeks', 'deleting', 'rewardEpoch', 'streakProofWeek', 'longestStreakProofWeek', 'rewardChanges', 'importedRuns'
+               'lastCheckInUpdatedAt', 'legacyEventRuns', 'legacyRunKeys', 'appRunKeys', 'pendingLegacyClaim', 'claimGearPending', 'attendancePolicyVersion', 'currentStreakWeeks', 'longestStreakWeeks', 'deleting', 'rewardEpoch', 'streakProofWeek', 'longestStreakProofWeek', 'rewardChanges', 'importedRuns', 'milestoneRuns', 'nonMilestoneRunKeys'
              ]) &&
              data.keys().hasAll([
                'email', 'firstName', 'lastName', 'displayName', 'shirtSize',
@@ -454,6 +458,8 @@ service cloud.firestore {
              (!('lastCheckInRunId' in data) || (data.lastCheckInRunId is string && data.lastCheckInRunId.size() <= 128)) &&
              (!('linkedLegacyIds' in data) || (data.linkedLegacyIds is list && data.linkedLegacyIds.size() <= 50)) &&
              (!('legacyEventRuns' in data) || (data.legacyEventRuns is int && data.legacyEventRuns >= 0)) &&
+             (!('milestoneRuns' in data) || (data.milestoneRuns is int && data.milestoneRuns >= 0 && data.milestoneRuns <= data.totalRuns)) &&
+             (!('nonMilestoneRunKeys' in data) || data.nonMilestoneRunKeys is list) &&
              (!('legacyRunKeys' in data) || data.legacyRunKeys is list) &&
              (!('appRunKeys' in data) || data.appRunKeys is list) &&
              (!('pendingLegacyClaim' in data) || data.pendingLegacyClaim is string) &&
@@ -490,6 +496,7 @@ service cloud.firestore {
         d.get('linkedLegacyIds', []).size() == 0 &&
         d.get('legacyEventRuns', 0) == 0 &&
         d.get('legacyRunKeys', []).size() == 0 && d.get('appRunKeys', []).size() == 0 &&
+        d.get('milestoneRuns', 0) == 0 && d.get('nonMilestoneRunKeys', []).size() == 0 &&
         d.get('pendingLegacyClaim', '') == '' && !d.get('claimGearPending', false) &&
         d.get('petRunCount', 0) == 0 && d.get('badgeCounts', {}) == {} && d.get('distanceCounts', {}) == {} &&
         d.get('currentStreakWeeks', 0) == 0 && d.get('longestStreakWeeks', 0) == 0 && d.get('rewardEpoch', 0) == 0;
@@ -511,7 +518,7 @@ service cloud.firestore {
         after.size() == before.size() + 1 &&
         before.removeAll(after).size() == 0 &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'linkedLegacyIds', 'linkedLegacyNames', 'pre2021Runs', 'legacyEventRuns', 'legacyRunKeys', 'pendingLegacyClaim', 'claimGearPending', 'totalRuns'
+          'linkedLegacyIds', 'linkedLegacyNames', 'pre2021Runs', 'legacyEventRuns', 'legacyRunKeys', 'pendingLegacyClaim', 'claimGearPending', 'totalRuns', 'milestoneRuns', 'nonMilestoneRunKeys'
         ]) &&
         claimAddsCounts(email, added[0]);
     }
@@ -528,12 +535,14 @@ service cloud.firestore {
         (o.loggedRuns == 0 || ('appRunKeys' in o)) &&
         (d.get('pendingLegacyClaim', '') == id ? (
           lp.get('attendanceReady', false) && d.get('legacyRunKeys', []) == o.get('legacyRunKeys', []) &&
+          d.get('milestoneRuns', o.totalRuns) == o.get('milestoneRuns', o.totalRuns) && d.get('nonMilestoneRunKeys', []) == o.get('nonMilestoneRunKeys', []) &&
           d.get('legacyEventRuns', 0) == o.get('legacyEventRuns', 0) + lp.newCount && d.totalRuns == o.totalRuns + lp.oldCount + lp.newCount
         ) : (d.get('pendingLegacyClaim', '') == '' &&
         d.legacyRunKeys.toSet() == o.get('legacyRunKeys', []).toSet().union(getAfter(/databases/$(database)/documents/legacy_history/$(id)).data.attendanceKeys.toSet()) &&
         d.legacyRunKeys.size() == d.legacyRunKeys.toSet().size() &&
         d.get('legacyEventRuns', 0) == d.legacyRunKeys.toSet().difference(o.get('appRunKeys', []).toSet()).size() &&
-        d.totalRuns == o.totalRuns + lp.oldCount + d.get('legacyEventRuns', 0) - o.get('legacyEventRuns', 0)));
+        d.totalRuns == o.totalRuns + lp.oldCount + d.get('legacyEventRuns', 0) - o.get('legacyEventRuns', 0) &&
+        validMilestoneClaim(d, o, getAfter(/databases/$(database)/documents/legacy_history/$(id)).data)));
     }
 
     function isLegacyClaimCompletion(email) {
@@ -543,11 +552,17 @@ service cloud.firestore {
       let history = get(/databases/$(database)/documents/legacy_history/$(id)).data;
       return id != '' && legacyClaimsOpen() && !o.get('deleting', false) && d.get('pendingLegacyClaim', '') == '' &&
         get(legacyPath(id)).data.claimedBy == memberKeyFor(email) && id in o.linkedLegacyIds &&
-        d.diff(o).affectedKeys().hasOnly(['pendingLegacyClaim', 'legacyRunKeys', 'legacyEventRuns', 'totalRuns']) &&
+        d.diff(o).affectedKeys().hasOnly(['pendingLegacyClaim', 'legacyRunKeys', 'legacyEventRuns', 'totalRuns', 'milestoneRuns', 'nonMilestoneRunKeys']) &&
         d.legacyRunKeys.toSet() == o.get('legacyRunKeys', []).toSet().union(history.attendanceKeys.toSet()) &&
         d.legacyRunKeys.size() == d.legacyRunKeys.toSet().size() &&
         d.legacyEventRuns == d.legacyRunKeys.toSet().difference(o.get('appRunKeys', []).toSet()).size() &&
-        d.totalRuns == o.totalRuns + d.legacyEventRuns - o.get('legacyEventRuns', 0);
+        d.totalRuns == o.totalRuns + d.legacyEventRuns - o.get('legacyEventRuns', 0) && validMilestoneClaim(d, o, history);
+    }
+
+    function validMilestoneClaim(d, o, history) {
+      let excluded = d.get('nonMilestoneRunKeys', []);
+      return excluded.toSet() == o.get('nonMilestoneRunKeys', []).toSet().union(history.get('nonMilestoneRunKeys', []).toSet()) &&
+        excluded.size() == excluded.toSet().size() && d.get('milestoneRuns', d.totalRuns) == d.totalRuns - excluded.size();
     }
 
     function isClaimGearCompletion() {
@@ -710,7 +725,7 @@ service cloud.firestore {
     function expectedBadgeCount(id, cfg, d, email) {
       let type = cfg.get('type', '');
       return type == 'attendance' ? (d.totalRuns >= 1 ? 1 : 0) :
-        type == 'milestone' ? rewardSteps(d.totalRuns, cfg.get('minTotalRuns', 1), cfg) :
+        type == 'milestone' ? rewardSteps(d.get('milestoneRuns', d.totalRuns), cfg.get('minTotalRuns', 1), cfg) :
         type == 'activity' ? rewardSteps(cfg.get('activityType', 'running') == 'walking' ? d.walkCount : d.runCount, cfg.get('activityCount', 10), cfg) :
         type == 'distance' ? rewardSteps(d.get('distanceCounts', {}).get(badgeDistanceKey(cfg), 0), cfg.get('distanceCount', 1), cfg) :
         type == 'pet' ? d.get('petRunCount', 0) :
@@ -747,7 +762,7 @@ service cloud.firestore {
     // Stats a runner may only change while writing a valid check-in in the same batch.
     function statsUnchanged() {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-        'totalRuns', 'loggedRuns', 'totalMiles', 'runCount', 'walkCount', 'legacyEventRuns', 'appRunKeys',
+        'totalRuns', 'milestoneRuns', 'nonMilestoneRunKeys', 'loggedRuns', 'totalMiles', 'runCount', 'walkCount', 'legacyEventRuns', 'appRunKeys',
         'petRunCount', 'distanceCounts', 'unlockedBadgeIds', 'badgeCounts',
         'lastCheckInUpdatedAt', 'lastCheckInDate', 'lastCheckInRunId', 'firstRunDate', 'currentStreakWeeks', 'longestStreakWeeks', 'streakProofWeek', 'longestStreakProofWeek', 'rewardChanges'
       ]);
@@ -786,7 +801,7 @@ service cloud.firestore {
     function checkInStatsOnly() {
       let d = request.resource.data;
       return d.diff(resource.data).affectedKeys().hasOnly([
-        'totalRuns', 'loggedRuns', 'totalMiles', 'runCount', 'walkCount', 'petRunCount', 'distanceCounts', 'legacyEventRuns', 'appRunKeys',
+        'totalRuns', 'milestoneRuns', 'nonMilestoneRunKeys', 'loggedRuns', 'totalMiles', 'runCount', 'walkCount', 'petRunCount', 'distanceCounts', 'legacyEventRuns', 'appRunKeys',
         'lastCheckInUpdatedAt', 'lastCheckInDate', 'lastCheckInRunId'
       ]) && d.totalRuns <= 100000 && d.loggedRuns <= 100000 && d.totalMiles <= 1000000 &&
         d.totalMiles >= 0 && d.runCount >= 0 && d.walkCount >= 0 && d.get('petRunCount', 0) >= 0;
@@ -802,6 +817,15 @@ service cloud.firestore {
           o.legacyRunKeys.toSet().difference(d.get('appRunKeys', []).toSet()).size() : o.get('legacyEventRuns', 0));
     }
 
+    function validMilestoneCheckIn(d, o, c) {
+      let excluded = d.get('nonMilestoneRunKeys', []);
+      let before = o.get('nonMilestoneRunKeys', []);
+      let eligible = c.get('countsTowardMilestones', true);
+      return d.get('milestoneRuns', d.totalRuns) == d.totalRuns - excluded.size() &&
+        (eligible ? excluded == before :
+          excluded.toSet() == before.toSet().union(['run:' + c.runId].toSet()) && excluded.size() == excluded.toSet().size());
+    }
+
     function isStatsChangeBackedByCheckIn(email) {
       let d = request.resource.data;
       let o = resource.data;
@@ -812,8 +836,8 @@ service cloud.firestore {
       return d.get('lastCheckInRunId', null) is string &&
         d.get('lastCheckInUpdatedAt', '') == c.updatedAt && d.lastCheckInDate == c.date &&
         derivedUnchanged(d, o) && distanceCreditMatches(d, o, c, old, added == 1) && participationAllowed(c.runId, email) &&
-        (isCheckInCreatedInBatch(p) || isCheckInEditedInBatch(p)) &&
-        validAttendanceCredit(d, o, c, added == 1) &&
+        existsAfter(p) && (added == 1 || c.updatedAt != old.get('updatedAt', '')) &&
+        validAttendanceCredit(d, o, c, added == 1) && validMilestoneCheckIn(d, o, c) &&
         d.totalRuns == o.totalRuns + added + d.get('legacyEventRuns', 0) - o.get('legacyEventRuns', 0) && d.loggedRuns == o.loggedRuns + added &&
         d.runCount == o.runCount + (c.activity == 'running' ? 1 : 0) - (old.activity == 'running' ? 1 : 0) &&
         d.walkCount == o.walkCount + (c.activity == 'walking' ? 1 : 0) - (old.activity == 'walking' ? 1 : 0) &&
@@ -839,6 +863,7 @@ service cloud.firestore {
       allow update: if maintenanceAllowsWrites() && (request.resource.data.id == resource.data.id &&
                        request.resource.data.id == runId &&
                        (isOwnRsvpToggle(runId) || (isStaff() && isValidRun(request.resource.data) &&
+                         (!checkInHasOpened(runId) || request.resource.data.get('countsTowardMilestones', true) == resource.data.get('countsTowardMilestones', true)) &&
                          (!runIsOver(runId) ||
                           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attendees', 'attendeeIds', 'deleting'])))));
 
@@ -901,7 +926,7 @@ service cloud.firestore {
 
       allow update: if maintenanceAllowsWrites() && (isValidCheckIn(request.resource.data) && validRouteCredit(request.resource.data) &&
                        !request.resource.data.diff(resource.data).affectedKeys()
-                         .hasAny(['id', 'runId', 'date', 'userEmail', 'createdAt', 'eventTitle', 'eventSpecial']) &&
+                         .hasAny(['id', 'runId', 'date', 'userEmail', 'createdAt', 'eventTitle', 'eventSpecial', 'countsTowardMilestones']) &&
                        (
                          (isUserEmailOwner(resource.data.userEmail) &&
                           request.resource.data.get('source', 'pwa') == 'pwa' && checkInProfileCredit(request.resource.data, checkinId) &&
@@ -1017,10 +1042,11 @@ service cloud.firestore {
                           // A check-in reached it.
                           (request.resource.data.runId is string &&
                            isCheckInCreatedInBatch(checkinPath(request.resource.data.runId, tokenEmail())) &&
-                           getAfter(userPath(tokenEmail())).data.totalRuns == request.resource.data.milestoneRuns &&
+                           (getAfter(userPath(tokenEmail())).data.get('milestoneRuns', getAfter(userPath(tokenEmail())).data.totalRuns) == request.resource.data.milestoneRuns || ('milestoneMiles' in request.resource.data && getAfter(userPath(tokenEmail())).data.totalRuns == request.resource.data.milestoneRuns)) &&
                            (
                              // A run-count milestone: reached by exactly this check-in.
                              (!('milestoneMiles' in request.resource.data) &&
+                              getAfter(userPath(tokenEmail())).data.get('milestoneRuns', getAfter(userPath(tokenEmail())).data.totalRuns) > get(userPath(tokenEmail())).data.get('milestoneRuns', get(userPath(tokenEmail())).data.totalRuns) &&
                               alertId == 'm' + string(request.resource.data.milestoneRuns) + '_' + tokenEmail()) ||
                              // A miles milestone: this check-in took the runner's total miles across it.
                              ('milestoneMiles' in request.resource.data &&
@@ -1034,7 +1060,7 @@ service cloud.firestore {
                           (!('runId' in request.resource.data) && !('milestoneMiles' in request.resource.data) &&
                            alertId == 'm' + string(request.resource.data.milestoneRuns) + '_' + tokenEmail() &&
                            get(userPath(tokenEmail())).data.get('linkedLegacyIds', []).size() >= 2 &&
-                           get(userPath(tokenEmail())).data.totalRuns >= request.resource.data.milestoneRuns)
+                           get(userPath(tokenEmail())).data.get('milestoneRuns', get(userPath(tokenEmail())).data.totalRuns) >= request.resource.data.milestoneRuns)
                         )));
 
       allow update, delete: if maintenanceAllowsWrites() && (isStaff());
@@ -1045,14 +1071,15 @@ service cloud.firestore {
     match /meetup_events/{eventId} {
       allow read: if true;
       allow create, update: if maintenanceAllowsWrites() && (isStaff() && !('codeWord' in request.resource.data) &&
-                               !runIsOver(eventId) &&
+                               !runIsOver(eventId) && (!('countsTowardMilestones' in request.resource.data) || request.resource.data.countsTowardMilestones is bool) &&
                                // A live run with check-in open can't be switched to "not live"
                                // (that would unlock its code word).
                                (!checkInHasOpened(eventId) ||
                                 (request.resource.data.get('codeWordSet', true) != false &&
                                  request.resource.data.checkInOpensAt == resource.data.checkInOpensAt &&
                                  request.resource.data.checkInClosesAt == resource.data.checkInClosesAt &&
-                                 request.resource.data.date == resource.data.date)));
+                                 request.resource.data.date == resource.data.date &&
+                                 request.resource.data.get('countsTowardMilestones', true) == resource.data.get('countsTowardMilestones', true))));
       allow delete: if maintenanceAllowsWrites() && (isAdmin() || (isStaff() && !checkInHasOpened(eventId)));
     }
 

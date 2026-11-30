@@ -20,3 +20,12 @@ it('deleting a local-mode run rolls back miles, counts and the last-check-in dat
   expect(updated).toMatchObject({ totalRuns: 4, loggedRuns: 4, totalMiles: 12, runCount: 4, lastCheckInDate: '2026-11-04', lastCheckInRunId: 'old' });
   expect(ctx.setCheckins.mock.calls[0][0](checkins)).toHaveLength(1);
 });
+
+it('rolling back an excluded fun-run check-in preserves milestone progress and retains a claimed copy', () => {
+  const rollback = createRunOps({} as Parameters<typeof createRunOps>[0]).rollBackCheckIn;
+  const profile = { ...GUEST_USER, totalRuns: 6, milestoneRuns: 5, loggedRuns: 2, legacyEventRuns: 0, appRunKeys: ['run:normal', 'run:fun'], nonMilestoneRunKeys: ['run:fun'] };
+  const fun = { id: 'fun_a', runId: 'fun', date: '2026-11-26', actualMiles: 0, countsTowardMilestones: false } as CheckInRecord;
+  const normal = { id: 'normal_a', runId: 'normal', date: '2026-11-25', actualMiles: 0 } as CheckInRecord;
+  expect(rollback(profile, fun, [normal])).toMatchObject({ totalRuns: 5, milestoneRuns: 5, nonMilestoneRunKeys: [] });
+  expect(rollback({ ...profile, legacyRunKeys: ['run:fun'] }, fun, [normal])).toMatchObject({ totalRuns: 6, milestoneRuns: 5, nonMilestoneRunKeys: ['run:fun'] });
+});

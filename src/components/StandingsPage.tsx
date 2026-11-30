@@ -43,11 +43,12 @@ export const StandingsPage: React.FC<StandingsPageProps> = ({ members, badges, m
   const bestStreak = Math.max(me.longestStreakWeeks || 0, streakOf(me));
 
   // Milestones reached (by runs or miles) and badges earned, shown on the hero.
-  const earnedMilestones = sortMilestones(milestones).filter((m) => (milestoneMeasure(m) === 'miles' ? me.totalMiles : me.totalRuns) >= milestoneTarget(m));
+  const earnedMilestones = sortMilestones(milestones).filter((m) => (milestoneMeasure(m) === 'miles' ? me.totalMiles : (me.milestoneRuns ?? me.totalRuns)) >= milestoneTarget(m));
   const earnedBadges = badges.filter(isBadge).filter((b) => me.unlockedBadgeIds.includes(b.id));
 
   const stats = [
-    { label: 'Runs', value: me.totalRuns },
+    { label: 'Total runs', value: me.totalRuns },
+    { label: 'Milestone runs', value: me.milestoneRuns ?? me.totalRuns },
     { label: 'Miles', value: me.totalMiles },
     { label: 'Streak', value: `${streakOf(me)} wk`, flame: true },
     { label: 'Best streak', value: `${bestStreak} wk` },

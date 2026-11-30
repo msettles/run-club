@@ -61,3 +61,8 @@ Open **Routes**, select a route and use its map, available turn-by-turn directio
 Announcements appear in the app. Phone pushes currently come from Firebase Console; creating a run does not automatically send a push or reminder.
 
 See [troubleshooting](troubleshooting.md) for common problems, or ask a club organizer for help.
+
+
+### Total runs and milestone runs
+
+**Total runs** includes all recorded attendance and claimed history. **Milestone runs** excludes events the club designates as attendance-only fun runs. Run-count badge and gear progress uses milestone runs; My Runs and your profile show both counters. An excluded event can still appear in history and earn special-event participation. Existing historical runs and undated historical credits continue to count toward milestones.

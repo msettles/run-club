@@ -217,7 +217,7 @@ export const RunRosterModal: React.FC<RunRosterModalProps> = ({ run, alerts: liv
                               <div><dt className="inline text-stone-500">Shirt: </dt><dd className="inline font-bold">{loaded.shirtSize}</dd></div>
                               <div><dt className="inline text-stone-500">Pace: </dt><dd className="inline font-bold">{loaded.preferredPace || '—'}</dd></div>
                               <div><dt className="inline text-stone-500">Age: </dt><dd className="inline font-bold">{calculateAge(loaded.birthday) ?? loaded.age ?? '—'}</dd></div>
-                              <div><dt className="inline text-stone-500">Runs: </dt><dd className="inline font-bold">{loaded.totalRuns}</dd></div>
+                              <div><dt className="inline text-stone-500">Runs: </dt><dd className="inline font-bold">{loaded.totalRuns} total · {loaded.milestoneRuns ?? loaded.totalRuns} milestone</dd></div>
                               <div className="col-span-2 truncate"><dt className="inline text-stone-500">Email: </dt><dd className="inline font-mono">{loaded.email}</dd></div>
                             </div>
                           </dl>
