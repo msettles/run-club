@@ -500,6 +500,7 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({
   };
 
   // Milestone helpers
+  const totalUserRuns = successResult?.user?.totalRuns ?? currentUser.totalRuns;
   const activeUserRuns = (successResult?.user?.milestoneRuns ?? successResult?.user?.totalRuns) ?? currentUser.milestoneRuns ?? currentUser.totalRuns;
   const { nextMilestone, runsRemaining, progressPercent: progressPct } = milestoneProgress(activeUserRuns, milestones);
   const justUnlockedMilestone = milestones.find((m) => milestoneMeasure(m) === 'runs' && (successResult?.milestoneAlerts || []).some(a => a.milestoneMiles === undefined && a.milestoneRuns === milestoneTarget(m))) || null;
@@ -561,6 +562,10 @@ export const CheckInModal: React.FC<CheckInModalProps> = ({
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-wider">
                           <Check className="w-3 h-3 stroke-[3]" />
                           {existingCheckIn && !successResult ? "You're Checked In!" : "Checked In!"}
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-woodland-100 text-woodland-900 text-[10px] font-black uppercase tracking-wider border border-woodland-200/80">
+                          {totalUserRuns} {totalUserRuns === 1 ? 'Run' : 'Runs'} Total
+                          {activeUserRuns !== totalUserRuns ? ` • ${activeUserRuns} Milestone` : ''}
                         </span>
                         {successResult?.newBadges && successResult.newBadges.length > 0 && (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400 text-stone-950 text-[10px] font-black uppercase tracking-wider animate-pulse">
