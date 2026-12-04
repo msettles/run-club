@@ -153,9 +153,10 @@ export const MembersTab: React.FC<AdminDashboardProps> = (props) => {
     setLegacyError(null);
     try {
       await onSetLegacyClaim(leg.id, toEmail);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Legacy claim change failed:', err);
-      setLegacyError(`Could not update ${leg.name}. Only admins can change claims.`);
+      const detail = err?.message || 'Only admins can change claims.';
+      setLegacyError(`Could not update ${leg.name}: ${detail}`);
     } finally {
       setLegacyBusyId(null);
     }
