@@ -6,6 +6,9 @@ import {
   sendSignInLinkToEmail, 
   isSignInWithEmailLink, 
   signInWithEmailLink, 
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
   signOut, 
   onAuthStateChanged,
   User as FirebaseUser
@@ -86,6 +89,74 @@ export function emailLinkErrorMessage(error: unknown): string {
       return "Email sign-in isn't available right now. Please use “Continue with Google”, and let a club organizer know.";
     default:
       return "Couldn't send the sign-in link. Please try again, or use “Continue with Google”.";
+  }
+}
+
+/**
+ * Sign in with Email & Password
+ */
+export async function loginWithEmailPassword(email: string, password: string): Promise<FirebaseUser> {
+  if (!isFirebaseConfigured || !auth) {
+    throw new Error('Firebase Authentication is not configured yet.');
+  }
+  const cleanEmail = email.trim().toLowerCase();
+  const result = await signInWithEmailAndPassword(auth, cleanEmail, password);
+  return result.user;
+}
+
+/**
+ * Create a new account with Email & Password
+ */
+export async function registerWithEmailPassword(email: string, password: string): Promise<FirebaseUser> {
+  if (!isFirebaseConfigured || !auth) {
+    throw new Error('Firebase Authentication is not configured yet.');
+  }
+  const cleanEmail = email.trim().toLowerCase();
+  const result = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+  return result.user;
+}
+
+/**
+ * Send a password reset email
+ */
+export async function sendPasswordReset(email: string, returnUrl?: string): Promise<void> {
+  if (!isFirebaseConfigured || !auth) {
+    throw new Error('Firebase Authentication is not configured yet.');
+  }
+  const cleanEmail = email.trim().toLowerCase();
+  const actionCodeSettings = {
+    url: safeAuthReturnUrl(window.location.href, returnUrl),
+    handleCodeInApp: false,
+  };
+  await sendPasswordResetEmail(auth, cleanEmail, actionCodeSettings);
+}
+
+/**
+ * Plain-language message for Email & Password sign-in / sign-up errors.
+ */
+export function emailPasswordErrorMessage(error: unknown): string {
+  const code = (error as { code?: string } | null)?.code || '';
+  switch (code) {
+    case 'auth/invalid-email':
+    case 'auth/missing-email':
+      return "That doesn't look like a valid email address. Please check it and try again.";
+    case 'auth/email-already-in-use':
+      return 'An account with this email already exists. Try signing in with your password, resetting it, or using Google.';
+    case 'auth/wrong-password':
+    case 'auth/invalid-credential':
+      return 'Incorrect email or password. Please check and try again, or tap "Forgot password?".';
+    case 'auth/user-not-found':
+      return 'No account found for that email yet. Switch to "Create Account" to set a password.';
+    case 'auth/weak-password':
+      return 'Please choose a password with at least 6 characters.';
+    case 'auth/too-many-requests':
+      return 'Too many failed attempts. Please wait a few minutes or use Google / Magic Link.';
+    case 'auth/network-request-failed':
+      return "Couldn't reach the sign-in service. Please check your connection and try again.";
+    case 'auth/operation-not-allowed':
+      return 'Email & password sign-in is not enabled on Firebase yet. Please ask an organizer to enable it, or use Google / Magic Link.';
+    default:
+      return 'Could not sign in with that email and password. Please try again.';
   }
 }
 

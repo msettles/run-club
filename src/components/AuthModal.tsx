@@ -1,7 +1,15 @@
 import { Modal } from './Modal';
 import React, { useState } from 'react';
-import { X, Mail, Sparkles, CheckCircle, AlertCircle, ArrowRight } from 'lucide-react';
-import { emailLinkErrorMessage, loginWithGoogle, sendPasswordlessEmailLink } from '../services/authService';
+import { X, Mail, Sparkles, CheckCircle, AlertCircle, ArrowRight, Lock, Eye, EyeOff, KeyRound } from 'lucide-react';
+import {
+  emailLinkErrorMessage,
+  emailPasswordErrorMessage,
+  loginWithEmailPassword,
+  loginWithGoogle,
+  registerWithEmailPassword,
+  sendPasswordlessEmailLink,
+  sendPasswordReset,
+} from '../services/authService';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -16,10 +24,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onAuthSuccess,
   returnUrl,
 }) => {
+  const [authMode, setAuthMode] = useState<'link' | 'password'>('link');
+  const [passwordAction, setPasswordAction] = useState<'signin' | 'signup' | 'reset'>('signin');
   const [emailInput, setEmailInput] = useState<string>('');
+  const [passwordInput, setPasswordInput] = useState<string>('');
+  const [showPassword, setShowPassword] = useState<boolean>(false);
   const [isSubmittingGoogle, setIsSubmittingGoogle] = useState<boolean>(false);
   const [isSubmittingEmail, setIsSubmittingEmail] = useState<boolean>(false);
   const [emailSentSuccess, setEmailSentSuccess] = useState<boolean>(false);
+  const [resetSentSuccess, setResetSentSuccess] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   if (!isOpen) return null;
@@ -56,6 +69,55 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     } catch (err) {
       console.error('Sending sign-in link failed:', err);
       setErrorMsg(emailLinkErrorMessage(err));
+    } finally {
+      setIsSubmittingEmail(false);
+    }
+  };
+
+  const handleEmailPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    if (!emailInput.trim()) {
+      setErrorMsg('Please enter your email address.');
+      return;
+    }
+
+    if (passwordAction === 'reset') {
+      setIsSubmittingEmail(true);
+      try {
+        await sendPasswordReset(emailInput, returnUrl);
+        setResetSentSuccess(true);
+      } catch (err) {
+        console.error('Password reset failed:', err);
+        setErrorMsg(emailPasswordErrorMessage(err));
+      } finally {
+        setIsSubmittingEmail(false);
+      }
+      return;
+    }
+
+    if (!passwordInput) {
+      setErrorMsg('Please enter your password.');
+      return;
+    }
+    if (passwordAction === 'signup' && passwordInput.length < 6) {
+      setErrorMsg('Please choose a password with at least 6 characters.');
+      return;
+    }
+
+    setIsSubmittingEmail(true);
+    try {
+      const user =
+        passwordAction === 'signup'
+          ? await registerWithEmailPassword(emailInput, passwordInput)
+          : await loginWithEmailPassword(emailInput, passwordInput);
+      if (user && user.email) {
+        if (onAuthSuccess) onAuthSuccess(user.email, user.displayName);
+        onClose();
+      }
+    } catch (err) {
+      console.error('Email/password auth failed:', err);
+      setErrorMsg(emailPasswordErrorMessage(err));
     } finally {
       setIsSubmittingEmail(false);
     }
@@ -126,39 +188,173 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <div className="relative flex items-center justify-center">
             <div className="border-t border-stone-200 w-full" />
             <span className="bg-white px-3 text-[11px] font-bold uppercase tracking-wider text-stone-400 shrink-0">
-              or passwordless email link
+              or sign in with email
             </span>
             <div className="border-t border-stone-200 w-full" />
           </div>
 
-          {/* Option 2: Passwordless Magic Link */}
-          {emailSentSuccess ? (
+          {/* Email Sign-In Method Toggle */}
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-stone-100 rounded-xl border border-stone-200">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('link');
+                setErrorMsg(null);
+              }}
+              className={`py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                authMode === 'link'
+                  ? 'bg-white text-stone-900 shadow-xs'
+                  : 'text-stone-600 hover:text-stone-900'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+              <span>Magic Email Link</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('password');
+                setErrorMsg(null);
+                setEmailSentSuccess(false);
+                setResetSentSuccess(false);
+              }}
+              className={`py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                authMode === 'password'
+                  ? 'bg-white text-stone-900 shadow-xs'
+                  : 'text-stone-600 hover:text-stone-900'
+              }`}
+            >
+              <KeyRound className="w-3.5 h-3.5 text-woodland-700" />
+              <span>Email &amp; Password</span>
+            </button>
+          </div>
+
+          {authMode === 'link' ? (
+            /* Option 2: Passwordless Magic Link */
+            emailSentSuccess ? (
+              <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl text-center space-y-2 animate-in fade-in">
+                <div className="w-10 h-10 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+                  <CheckCircle className="w-6 h-6" />
+                </div>
+                <h4 className="font-bold text-sm">Check Your Email!</h4>
+                <p className="text-xs text-emerald-800 leading-relaxed">
+                  We sent a secure sign-in link to <strong className="font-semibold text-emerald-950">{emailInput}</strong>.
+                </p>
+                <p className="text-[11px] text-emerald-700">
+                  Tap the link in your email on this phone to log in instantly. You won&apos;t need to enter a password!
+                </p>
+                <div className="text-[11px] text-emerald-900 bg-emerald-100/70 rounded-lg px-3 py-2 text-left space-y-1.5">
+                  <p>
+                    <strong>Not there in a few minutes?</strong> Check your Spam, Junk or Promotions folder for an email
+                    from <span className="font-mono break-all">noreply@woodland-woodchuckers.firebaseapp.com</span>.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode('password');
+                      setPasswordAction('signup');
+                      setEmailSentSuccess(false);
+                      setErrorMsg(null);
+                    }}
+                    className="font-bold text-woodland-800 underline cursor-pointer"
+                  >
+                    Didn&apos;t get the email? Create a password instead →
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEmailSentSuccess(false)}
+                  className="mt-2 text-xs font-bold text-emerald-800 underline cursor-pointer"
+                >
+                  Use a different email
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSendMagicLink} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">
+                    Email Address
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-stone-400 absolute left-3 top-3.5" />
+                    <input
+                      type="email"
+                      required
+                      value={emailInput}
+                      onChange={(e) => setEmailInput(e.target.value)}
+                      placeholder="runner@example.com"
+                      className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 outline-none transition"
+                    />
+                  </div>
+                  <span className="text-[10px] text-stone-500 mt-1 block">
+                    We will send a one-click magic link straight to your inbox.
+                  </span>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSubmittingEmail || isSubmittingGoogle}
+                  className="w-full py-3 bg-woodland-800 hover:bg-woodland-900 text-white font-bold text-sm rounded-xl transition shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 font-display uppercase tracking-wide"
+                >
+                  <Sparkles className="w-4 h-4 text-amber-400" />
+                  <span>{isSubmittingEmail ? 'Sending Link...' : 'Send Magic Sign-In Link'}</span>
+                  <ArrowRight className="w-4 h-4 ml-1" />
+                </button>
+              </form>
+            )
+          ) : resetSentSuccess ? (
             <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl text-center space-y-2 animate-in fade-in">
               <div className="w-10 h-10 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
                 <CheckCircle className="w-6 h-6" />
               </div>
-              <h4 className="font-bold text-sm">Check Your Email!</h4>
+              <h4 className="font-bold text-sm">Password Reset Sent</h4>
               <p className="text-xs text-emerald-800 leading-relaxed">
-                We sent a secure sign-in link to <strong className="font-semibold text-emerald-950">{emailInput}</strong>.
-              </p>
-              <p className="text-[11px] text-emerald-700">
-                Tap the link in your email on this phone to log in instantly. You won't need to enter a password!
-              </p>
-              <p className="text-[11px] text-emerald-900 bg-emerald-100/70 rounded-lg px-3 py-2 text-left">
-                <strong>Not there in a few minutes?</strong> Check your Spam, Junk or Promotions folder for an email
-                from <span className="font-mono break-all">noreply@woodland-woodchuckers.firebaseapp.com</span>.
-                Still nothing? Use <strong>Continue with Google</strong> above instead.
+                Check <strong className="font-semibold text-emerald-950">{emailInput}</strong> (and your Spam/Junk folder) for a password reset link.
               </p>
               <button
                 type="button"
-                onClick={() => setEmailSentSuccess(false)}
-                className="mt-2 text-xs font-bold text-emerald-800 underline"
+                onClick={() => {
+                  setResetSentSuccess(false);
+                  setPasswordAction('signin');
+                }}
+                className="mt-1 text-xs font-bold text-emerald-800 underline cursor-pointer"
               >
-                Use a different email
+                Back to Sign In
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSendMagicLink} className="space-y-3">
+            /* Option 3: Email & Password (for Yahoo, iCloud, Outlook, or blocked magic links) */
+            <form onSubmit={handleEmailPasswordSubmit} className="space-y-3">
+              {passwordAction !== 'reset' && (
+                <div className="flex items-center justify-between text-xs border-b border-stone-100 pb-2">
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => { setPasswordAction('signin'); setErrorMsg(null); }}
+                      className={`font-bold pb-1 border-b-2 transition cursor-pointer ${
+                        passwordAction === 'signin'
+                          ? 'border-woodland-700 text-woodland-900'
+                          : 'border-transparent text-stone-500 hover:text-stone-800'
+                      }`}
+                    >
+                      Sign In
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setPasswordAction('signup'); setErrorMsg(null); }}
+                      className={`font-bold pb-1 border-b-2 transition cursor-pointer ${
+                        passwordAction === 'signup'
+                          ? 'border-woodland-700 text-woodland-900'
+                          : 'border-transparent text-stone-500 hover:text-stone-800'
+                      }`}
+                    >
+                      Create Account
+                    </button>
+                  </div>
+                  <span className="text-[10px] text-stone-400">Any email works</span>
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-bold text-stone-700 mb-1">
                   Email Address
@@ -170,24 +366,78 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     required
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
-                    placeholder="runner@example.com"
+                    placeholder="runner@yahoo.com"
                     className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 outline-none transition"
                   />
                 </div>
-                <span className="text-[10px] text-stone-500 mt-1 block">
-                  We will send a one-click magic link straight to your inbox.
-                </span>
               </div>
+
+              {passwordAction !== 'reset' && (
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-stone-700">
+                      {passwordAction === 'signup' ? 'Choose a Password' : 'Password'}
+                    </label>
+                    {passwordAction === 'signin' && (
+                      <button
+                        type="button"
+                        onClick={() => { setPasswordAction('reset'); setErrorMsg(null); }}
+                        className="text-[11px] font-semibold text-woodland-700 hover:underline cursor-pointer"
+                      >
+                        Forgot password?
+                      </button>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-stone-400 absolute left-3 top-3.5" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={passwordAction === 'signup' ? 6 : undefined}
+                      value={passwordInput}
+                      onChange={(e) => setPasswordInput(e.target.value)}
+                      placeholder={passwordAction === 'signup' ? 'At least 6 characters' : 'Enter your password'}
+                      className="w-full pl-9 pr-10 py-2.5 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 outline-none transition"
+                    />
+                    <button
+                      type="button"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute right-2.5 top-2.5 p-1 text-stone-400 hover:text-stone-700 cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <button
                 type="submit"
                 disabled={isSubmittingEmail || isSubmittingGoogle}
                 className="w-full py-3 bg-woodland-800 hover:bg-woodland-900 text-white font-bold text-sm rounded-xl transition shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 font-display uppercase tracking-wide"
               >
-                <Sparkles className="w-4 h-4 text-amber-400" />
-                <span>{isSubmittingEmail ? 'Sending Link...' : 'Send Magic Sign-In Link'}</span>
+                <KeyRound className="w-4 h-4 text-amber-400" />
+                <span>
+                  {isSubmittingEmail
+                    ? 'Working...'
+                    : passwordAction === 'reset'
+                    ? 'Send Password Reset Email'
+                    : passwordAction === 'signup'
+                    ? 'Create Account & Continue'
+                    : 'Sign In with Password'}
+                </span>
                 <ArrowRight className="w-4 h-4 ml-1" />
               </button>
+
+              {passwordAction === 'reset' && (
+                <button
+                  type="button"
+                  onClick={() => { setPasswordAction('signin'); setErrorMsg(null); }}
+                  className="w-full text-center text-xs font-bold text-stone-500 hover:text-stone-800 cursor-pointer"
+                >
+                  ← Back to Sign In
+                </button>
+              )}
             </form>
           )}
 

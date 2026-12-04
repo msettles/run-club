@@ -1,8 +1,22 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-const api = vi.hoisted(() => ({ sendSignInLinkToEmail: vi.fn(), isSignInWithEmailLink: vi.fn(), signInWithEmailLink: vi.fn() }));
+const api = vi.hoisted(() => ({
+  sendSignInLinkToEmail: vi.fn(),
+  isSignInWithEmailLink: vi.fn(),
+  signInWithEmailLink: vi.fn(),
+  signInWithEmailAndPassword: vi.fn(),
+  createUserWithEmailAndPassword: vi.fn(),
+  sendPasswordResetEmail: vi.fn(),
+}));
 vi.mock('./firebase', () => ({ isFirebaseConfigured: true, auth: {} }));
 vi.mock('firebase/auth', () => ({ ...api, GoogleAuthProvider: vi.fn(), signInWithPopup: vi.fn(), signInWithRedirect: vi.fn(), signOut: vi.fn(), onAuthStateChanged: vi.fn() }));
-import { checkAndCompleteEmailLinkSignIn, sendPasswordlessEmailLink } from './authService';
+import {
+  checkAndCompleteEmailLinkSignIn,
+  emailPasswordErrorMessage,
+  loginWithEmailPassword,
+  registerWithEmailPassword,
+  sendPasswordlessEmailLink,
+  sendPasswordReset,
+} from './authService';
 let storage: Map<string, string>;
 let replaceState: ReturnType<typeof vi.fn>;
 const emailKey = 'woodchuckers_email_for_sign_in';
@@ -50,4 +64,23 @@ it('leaves failed links unconsumed and permits retry without navigating to check
   await expect(checkAndCompleteEmailLinkSignIn()).rejects.toThrow('Expired link');
   expect(replaceState).not.toHaveBeenCalled();
   await expect(checkAndCompleteEmailLinkSignIn()).resolves.toEqual({ uid: 'runner' });
+});
+it('normalizes email for password sign-in, registration, and reset', async () => {
+  api.signInWithEmailAndPassword.mockResolvedValueOnce({ user: { uid: 'p1' } });
+  await expect(loginWithEmailPassword(' Runner@Example.test ', 'secret123')).resolves.toEqual({ uid: 'p1' });
+  expect(api.signInWithEmailAndPassword).toHaveBeenCalledWith({}, 'runner@example.test', 'secret123');
+
+  api.createUserWithEmailAndPassword.mockResolvedValueOnce({ user: { uid: 'p2' } });
+  await expect(registerWithEmailPassword(' New@Example.test ', 'secret123')).resolves.toEqual({ uid: 'p2' });
+  expect(api.createUserWithEmailAndPassword).toHaveBeenCalledWith({}, 'new@example.test', 'secret123');
+
+  api.sendPasswordResetEmail.mockResolvedValueOnce(undefined);
+  await expect(sendPasswordReset(' Reset@Example.test ', 'https://example.test/?checkin=true')).resolves.toBeUndefined();
+  expect(api.sendPasswordResetEmail).toHaveBeenCalledWith({}, 'reset@example.test', { url: 'https://example.test/?checkin=true', handleCodeInApp: false });
+});
+it('maps Firebase email/password error codes to runner-friendly messages', () => {
+  expect(emailPasswordErrorMessage({ code: 'auth/wrong-password' })).toContain('Incorrect email or password');
+  expect(emailPasswordErrorMessage({ code: 'auth/weak-password' })).toContain('at least 6 characters');
+  expect(emailPasswordErrorMessage({ code: 'auth/email-already-in-use' })).toContain('already exists');
+  expect(emailPasswordErrorMessage({ code: 'auth/operation-not-allowed' })).toContain('not enabled');
 });
