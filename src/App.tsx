@@ -512,6 +512,70 @@ export function App() {
     return result;
   };
 
+  const adminCreateRunner = async (input: {
+    email: string;
+    firstName: string;
+    lastName: string;
+    shirtSize?: string;
+    templatePassword?: string;
+  }) => {
+    if (!isAdmin) throw new Error('Only club admins may create runner accounts.');
+    if (isFirebaseConfigured && firebaseApp) {
+      const { getFunctions, httpsCallable } = await import('firebase/functions');
+      const result = await httpsCallable<typeof input, {
+        success: boolean;
+        email: string;
+        displayName: string;
+        authCreated: boolean;
+        profileCreated: boolean;
+        templatePassword?: string;
+        message: string;
+      }>(getFunctions(firebaseApp, 'us-central1'), 'adminCreateRunner', { timeout: 60000 })(input);
+      if (result.data.success) {
+        await refreshStaffUsers().catch(() => {});
+      }
+      return result.data;
+    }
+    await registerUser(
+      {
+        email: input.email,
+        firstName: input.firstName,
+        lastName: input.lastName,
+        shirtSize: input.shirtSize || 'L',
+      },
+      []
+    );
+    return {
+      success: true,
+      email: input.email.trim().toLowerCase(),
+      displayName: `${input.firstName.trim()} ${input.lastName.trim()}`,
+      authCreated: true,
+      profileCreated: true,
+      templatePassword: input.templatePassword || 'Woodchuck2026!',
+      message: `Created local runner profile for ${input.firstName.trim()} ${input.lastName.trim()}.`,
+    };
+  };
+
+  const adminRetroCheckIn = async (input: AssistedCheckInInput) => {
+    if (!isAdmin) throw new Error('Only club admins may record retroactive check-ins.');
+    if (isFirebaseConfigured && firebaseApp) {
+      const { getFunctions, httpsCallable } = await import('firebase/functions');
+      const result = await httpsCallable<AssistedCheckInInput, { success: boolean; alreadyCheckedIn?: boolean; message: string }>(
+        getFunctions(firebaseApp, 'us-central1'),
+        'adminRetroCheckIn',
+        { timeout: 130000 }
+      )(input);
+      if (result.data.success) {
+        await refreshStaffUsers().catch(() => {});
+      }
+      return result.data;
+    }
+    const event = meetupEvents.find((e) => e.id === input.eventId);
+    if (!event) throw new Error('Run not found.');
+    const result = await checkInRunner({ ...input, codeWordEntered: event.codeWord, source: 'admin' });
+    return { success: result.success, message: result.message };
+  };
+
   const handleAddRun = async (run: Omit<RunEvent, 'id' | 'attendees'>, codeWord: string) => {
     try {
       return await createRunWithCheckIn(run, codeWord);
@@ -1005,6 +1069,8 @@ export function App() {
               onDeleteAnnouncement={deleteAnnouncement}
               onSetUserRole={setUserRole}
               onDeleteRunner={adminDeleteRunner}
+              onAdminCreateRunner={adminCreateRunner}
+              onAdminRetroCheckIn={adminRetroCheckIn}
               onSetLegacyClaim={adminSetLegacyClaim}
               onImportLegacyData={importLegacyData}
               onImportClubData={importClubData}

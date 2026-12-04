@@ -44,3 +44,4 @@ export const calendar = onRequest({ region: 'us-central1', maxInstances: 3, memo
 // Meta publishing remains inactive until club accounts and its server secret are configured.
 // Export runSocialPost and socialImage from './social' when activating that integration.
 export { assistedCheckIn } from './assistedCheckIn';
+export { adminCreateRunner, adminRetroCheckIn } from './adminRunnerOps';

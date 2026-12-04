@@ -99,6 +99,29 @@ export interface AdminDashboardProps {
   onSetUserRole?: (email: string, role: AssignableRole) => Promise<void>;
   onSetLegacyClaim?: (legacyId: string, toEmail: string | null) => Promise<void>;
   onDeleteRunner?: (email: string) => Promise<void>;
+  onAdminCreateRunner?: (input: {
+    email: string;
+    firstName: string;
+    lastName: string;
+    shirtSize?: string;
+    templatePassword?: string;
+  }) => Promise<{
+    success: boolean;
+    email: string;
+    displayName: string;
+    authCreated: boolean;
+    profileCreated: boolean;
+    templatePassword?: string;
+    message: string;
+  }>;
+  onAdminRetroCheckIn?: (input: {
+    eventId: string;
+    userEmail: string;
+    activity: 'running' | 'walking';
+    distanceChoice: string;
+    loops?: number;
+    withPet?: boolean;
+  }) => Promise<{ success: boolean; alreadyCheckedIn?: boolean; message: string }>;
   onImportLegacyData?: (
     totalsCsv: string,
     checkinsCsv: string,
